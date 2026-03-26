@@ -1,0 +1,48 @@
+{
+  "name": "prayerwidget",
+  "productName": "Prayer Widget",
+  "version": "1.0.0",
+  "description": "A lightweight prayer time widget for Windows (Electron + Vite).",
+  "main": ".vite/build/main.js",
+  "scripts": {
+    "start": "electron-forge start",
+    "package": "electron-forge package",
+    "make": "electron-forge make",
+    "publish": "electron-forge publish",
+    "lint": "echo \"No linting configured\""
+  },
+  "keywords": [
+    "electron",
+    "vite",
+    "prayer-times",
+    "widget"
+  ],
+  "author": {
+    "name": "Reem Mohamed Abdelfatah",
+    "email": "reem.mohamed.abdelfatah@gmail.com"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@electron-forge/cli": "^7.10.2",
+    "@electron-forge/maker-deb": "^7.10.2",
+    "@electron-forge/maker-rpm": "^7.10.2",
+    "@electron-forge/maker-squirrel": "^7.10.2",
+    "@electron-forge/maker-zip": "^7.10.2",
+    "@electron-forge/plugin-auto-unpack-natives": "^7.10.2",
+    "@electron-forge/plugin-fuses": "^7.10.2",
+    "@electron-forge/plugin-vite": "^7.10.2",
+    "@electron/fuses": "^1.8.0",
+    "electron": "^39.1.0",
+    "png-to-ico": "^3.0.1",
+    "vite": "^5.4.21"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.98.0",
+    "adhan": "^4.4.3",
+    "electron-log": "^5.4.3",
+    "electron-squirrel-startup": "^1.0.1"
+  },
+  "config": {
+    "forge": "./forge.config.cjs"
+  }
+}

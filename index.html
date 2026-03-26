@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Prayer Widget</title>
+
+    <!-- CSP (allows IP location + Vite in dev) -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="
+      default-src 'self';
+      script-src 'self' 'unsafe-inline' 'unsafe-eval' http://localhost:5173;
+      style-src 'self' 'unsafe-inline';
+      img-src 'self' data:;
+      font-src 'self' data:;
+      connect-src 'self' http://localhost:5173 ws://localhost:5173 https://*.supabase.co https:;
+      worker-src 'self' blob:;
+    "
+    />
+
+    <link rel="stylesheet" href="/src/index.css" />
+  </head>
+
+  <body>
+    <div id="app">Loading...</div>
+
+    <!-- ================= MAIN WINDOW ================= -->
+    <template id="tpl-normal">
+      <div class="app-container">
+        <!-- Header -->
+        <div class="header">
+          <div class="header-top">
+            <div class="greeting">
+              <div class="greeting-text">As-salamu alaykum</div>
+              <div class="user-name" id="user-name">Ahmad</div>
+            </div>
+            <div class="header-actions">
+              <button class="header-btn" id="btn-test-athan" title="Test Athan">
+                <svg viewBox="0 0 24 24" width="24" height="24">
+                  <path
+                    d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"
+                    fill="currentColor"
+                  />
+                </svg>
+              </button>
+              <label
+                class="header-btn juma-toggle"
+                id="juma-toggle"
+                title="Remind me to send blessings upon the Prophet ﷺ"
+              >
+                <input type="checkbox" id="juma-reminder-check" />
+                <span class="juma-toggle-icon">&#xFDFA;</span>
+              </label>
+              <button
+                class="header-btn"
+                id="btn-open-mini"
+                title="Open Mini Overlay"
+              >
+                <svg viewBox="0 0 24 24" width="24" height="24">
+                  <path
+                    d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"
+                    fill="currentColor"
+                  />
+                </svg>
+              </button>
+              <button class="header-btn menu-btn">
+                <svg viewBox="0 0 24 24" width="24" height="24">
+                  <path
+                    d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"
+                    fill="currentColor"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="date-display">
+            <span id="date-gregorian">Tuesday, January 27</span>
+            <span id="date-hijri">18 Rajab 1446</span>
+          </div>
+        </div>
+
+        <!-- Next Prayer Card -->
+        <div class="next-prayer-card">
+          <div class="next-prayer-card-row">
+            <div class="next-prayer-left">
+              <div class="next-prayer-label">Next Prayer</div>
+              <div class="next-prayer-info">
+                <span id="next-prayer-name">Dhuhr</span> in
+                <span id="next-prayer-time">2h 14m</span>
+              </div>
+            </div>
+            <div class="stats-badges">
+              <div class="streak-badge" id="streak-badge" title="Streak count">
+                <span class="streak-label">Streak count</span>
+                <div class="streak-value">
+                  <span class="streak-icon">🏅️</span>
+                  <span class="streak-count" id="streak-count">0</span>
+                </div>
+              </div>
+              <div
+                class="streak-badge"
+                id="points-badge"
+                title="Today's points"
+              >
+                <span class="streak-label">Today's points</span>
+                <div class="streak-value">
+                  <span class="streak-icon">🪙</span>
+                  <span class="streak-count" id="points-count">0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Prayer Carousel with Mascot in Center -->
+        <div class="prayer-carousel">
+          <button class="carousel-arrow" id="carousel-prev">
+            <svg viewBox="0 0 24 24" width="20" height="20">
+              <path
+                d="M15 18l-6-6 6-6"
+                stroke="currentColor"
+                stroke-width="2"
+                fill="none"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+
+          <div class="carousel-slot" id="carousel-slot-left"></div>
+
+          <!-- Character Avatar with Progress Ring -->
+          <div class="character-ring-wrapper">
+            <svg class="progress-ring" viewBox="0 0 340 340">
+              <circle class="progress-ring-bg" cx="170" cy="170" r="162" />
+              <circle
+                class="progress-ring-fill"
+                id="progress-ring-fill"
+                cx="170"
+                cy="170"
+                r="162"
+              />
+            </svg>
+            <div class="character-circle">
+              <img
+                src="/assets/animateMascot/Neutral.svg"
+                alt="Mascot"
+                class="character-avatar mascot-base"
+              />
+              <img id="mascot-thobe" class="mascot-item" />
+              <img id="mascot-kofie" class="mascot-item" />
+              <img
+                src="/assets/animateMascot/Neutral.svg"
+                alt=""
+                class="character-avatar mascot-head"
+                data-head="0"
+              />
+              <img
+                src="/assets/animateMascot/Smiling.svg"
+                alt=""
+                class="character-avatar mascot-head"
+                data-head="1"
+              />
+              <object
+                type="image/svg+xml"
+                data="/assets/animateMascot/thinking.svg"
+                class="character-avatar mascot-head"
+                data-head="2"
+                id="thinking-svg-obj"
+              ></object>
+            </div>
+            <div class="progress-ring-label" id="progress-text">0%</div>
+          </div>
+
+          <div class="carousel-slot" id="carousel-slot-right"></div>
+
+          <button class="carousel-arrow" id="carousel-next">
+            <svg viewBox="0 0 24 24" width="20" height="20">
+              <path
+                d="M9 18l6-6-6-6"
+                stroke="currentColor"
+                stroke-width="2"
+                fill="none"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Hidden prayer card data -->
+        <div style="display: none" id="carousel-data">
+          <div class="carousel-card" data-prayer="Fajr">
+            <div class="carousel-card-icon">🌅</div>
+            <div class="carousel-card-name">Fajr</div>
+            <div class="carousel-card-time" id="carousel-fajr">--:--</div>
+          </div>
+          <div class="carousel-card" data-prayer="Dhuhr">
+            <div class="carousel-card-icon">☀️</div>
+            <div class="carousel-card-name">Dhuhr</div>
+            <div class="carousel-card-time" id="carousel-dhuhr">--:--</div>
+          </div>
+          <div class="carousel-card" data-prayer="Asr">
+            <div class="carousel-card-icon">🌤️</div>
+            <div class="carousel-card-name">Asr</div>
+            <div class="carousel-card-time" id="carousel-asr">--:--</div>
+          </div>
+          <div class="carousel-card" data-prayer="Maghrib">
+            <div class="carousel-card-icon">🌇</div>
+            <div class="carousel-card-name">Maghrib</div>
+            <div class="carousel-card-time" id="carousel-maghrib">--:--</div>
+          </div>
+          <div class="carousel-card" data-prayer="Isha">
+            <div class="carousel-card-icon">🌙</div>
+            <div class="carousel-card-name">Isha</div>
+            <div class="carousel-card-time" id="carousel-isha">--:--</div>
+          </div>
+        </div>
+
+        <!-- Today's Prayers -->
+        <div class="section-header">
+          <span>Today's Prayers</span>
+          <span class="prayer-count" id="prayer-count">3/5</span>
+        </div>
+
+        <div class="prayer-list" id="prayer-list">
+          <!-- Prayers will be dynamically inserted here -->
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+          <button class="nav-btn active" data-page="home">
+            <svg viewBox="0 0 24 24" width="24" height="24">
+              <path
+                d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"
+                fill="currentColor"
+              />
+            </svg>
+            <span>Home</span>
+          </button>
+          <button class="nav-btn" id="btn-progress" data-page="progress">
+            <svg viewBox="0 0 24 24" width="24" height="24">
+              <path
+                d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"
+                fill="currentColor"
+              />
+            </svg>
+            <span>Progress</span>
+          </button>
+          <button class="nav-btn" id="btn-settings" data-page="settings">
+            <svg viewBox="0 0 24 24" width="24" height="24">
+              <path
+                d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"
+                fill="currentColor"
+              />
+            </svg>
+            <span>Settings</span>
+          </button>
+          <button class="nav-btn" data-page="shop">
+            <svg viewBox="0 0 24 24" width="24" height="24">
+              <path
+                d="M7 4h-2l-1 2v2h16V6l-1-2h-2m-10 0h10m-10 0l1 16h8l1-16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span>Shop</span>
+          </button>
+        </div>
+
+        <!-- Hidden buttons for functionality -->
+        <div style="display: none">
+          <button id="btn-mini">Mini Overlay</button>
+        </div>
+      </div>
+
+      <!-- Progress Page -->
+      <div class="app-container page-progress" style="display: none">
+        <div class="progress-page-header">
+          <div>
+            <h2 class="progress-page-title">Prayer Progress</h2>
+            <div class="progress-month-name" id="progress-month-name"></div>
+          </div>
+          <div class="progress-view-toggle">
+            <button class="view-toggle-btn" data-view="weekly">Weekly</button>
+            <button class="view-toggle-btn active" data-view="monthly">
+              Monthly
+            </button>
+            <button class="view-toggle-btn" data-view="yearly">Yearly</button>
+          </div>
+        </div>
+
+        <div class="progress-analytics" id="progress-analytics"></div>
+
+        <div class="progress-prayers-grid" id="progress-prayers-grid">
+          <!-- 5 prayer rows generated by JS -->
+        </div>
+
+        <div class="progress-legend">
+          <div class="legend-item">
+            <span class="legend-square legend-none"></span> Missed
+          </div>
+          <div class="legend-item">
+            <span class="legend-square legend-full"></span> Prayed
+          </div>
+        </div>
+
+        <!-- Bottom Navigation (duplicate for progress page) -->
+        <div class="bottom-nav">
+          <button class="nav-btn" data-page="home">
+            <svg viewBox="0 0 24 24" width="24" height="24">
+              <path
+                d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"
+                fill="currentColor"
+              />
+            </svg>
+            <span>Home</span>
+          </button>
+          <button class="nav-btn active" data-page="progress">
+            <svg viewBox="0 0 24 24" width="24" height="24">
+              <path
+                d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"
+                fill="currentColor"
+              />
+            </svg>
+            <span>Progress</span>
+          </button>
+          <button class="nav-btn" data-page="settings">
+            <svg viewBox="0 0 24 24" width="24" height="24">
+              <path
+                d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"
+                fill="currentColor"
+              />
+            </svg>
+            <span>Settings</span>
+          </button>
+          <button class="nav-btn" data-page="shop">
+            <svg viewBox="0 0 24 24" width="24" height="24">
+              <path
+                d="M7 4h-2l-1 2v2h16V6l-1-2h-2m-10 0h10m-10 0l1 16h8l1-16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span>Shop</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Settings Page -->
+      <div class="app-container page-settings" style="display: none">
+        <div class="settings-page-header">
+          <h2 class="settings-page-title">Settings</h2>
+        </div>
+
+        <!-- Account Section -->
+        <div class="settings-section">
+          <h3 class="settings-section-title">Account</h3>
+          <div class="settings-account-info" id="settings-account-info">
+            <div class="settings-account-row">
+              <span class="settings-label">Signed in as</span>
+              <span class="settings-value" id="settings-user-email">Guest</span>
+            </div>
+            <div class="settings-account-row">
+              <span class="settings-label">Plan</span>
+              <span
+                class="settings-value settings-plan-badge"
+                id="settings-plan"
+                >Free</span
+              >
+            </div>
+            <div
+              class="settings-account-row"
+              id="settings-renews-row"
+              style="display: none"
+            >
+              <span class="settings-label">Renews</span>
+              <span class="settings-value" id="settings-renews-date">—</span>
+            </div>
+          </div>
+          <div class="settings-btn-group">
+            <button class="settings-btn" id="btn-sign-out">Sign Out</button>
+            <button
+              class="settings-btn settings-btn-primary"
+              id="btn-sign-in-settings"
+              style="display: none"
+            >
+              Sign In
+            </button>
+          </div>
+        </div>
+
+        <!-- Subscription Section -->
+        <div class="settings-section">
+          <h3 class="settings-section-title">Subscription</h3>
+          <div id="subscription-free-cta" class="subscription-cta">
+            <div class="subscription-cta-icon">✨</div>
+            <div class="subscription-cta-text">
+              <strong>Upgrade to Premium</strong>
+              <p>
+                Unlock detailed progress analysis, mascot customization shop
+                &amp; more.
+              </p>
+            </div>
+            <button
+              class="settings-btn settings-btn-primary"
+              id="btn-upgrade-settings"
+            >
+              Upgrade
+            </button>
+          </div>
+          <div
+            id="subscription-premium-info"
+            class="subscription-active"
+            style="display: none"
+          >
+            <div class="subscription-active-badge">⭐ Premium Active</div>
+            <button class="settings-btn" id="btn-manage-subscription">
+              Manage Subscription
+            </button>
+          </div>
+        </div>
+
+        <!-- Support Section -->
+        <div class="settings-section">
+          <h3 class="settings-section-title">Help &amp; Support</h3>
+          <button class="settings-btn settings-btn-full" id="btn-open-support">
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              style="vertical-align: middle; margin-right: 8px"
+            >
+              <path
+                d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"
+                fill="currentColor"
+              />
+            </svg>
+            FAQ &amp; Contact Support
+          </button>
+        </div>
+
+        <!-- About Section -->
+        <div class="settings-section">
+          <h3 class="settings-section-title">About</h3>
+          <div class="settings-account-row">
+            <span class="settings-label">Version</span>
+            <span class="settings-value">1.0.0</span>
+          </div>
+          <div class="settings-account-row">
+            <span class="settings-label">Prayer times by</span>
+            <span class="settings-value">Adhan.js</span>
+          </div>
+        </div>
+
+        <!-- Bottom Navigation (settings page) -->
+        <div class="bottom-nav">
+          <button class="nav-btn" data-page="home">
+            <svg viewBox="0 0 24 24" width="24" height="24">
+              <path
+                d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"
+                fill="currentColor"
+              />
+            </svg>
+            <span>Home</span>
+          </button>
+          <button class="nav-btn" data-page="progress">
+            <svg viewBox="0 0 24 24" width="24" height="24">
+              <path
+                d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"
+                fill="currentColor"
+              />
+            </svg>
+            <span>Progress</span>
+          </button>
+          <button class="nav-btn active" data-page="settings">
+            <svg viewBox="0 0 24 24" width="24" height="24">
+              <path
+                d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"
+                fill="currentColor"
+              />
+            </svg>
+            <span>Settings</span>
+          </button>
+          <button class="nav-btn" data-page="shop">
+            <svg viewBox="0 0 24 24" width="24" height="24">
+              <path
+                d="M7 4h-2l-1 2v2h16V6l-1-2h-2m-10 0h10m-10 0l1 16h8l1-16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span>Shop</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="app-container page-shop" style="display: none">
+        <div class="shop-header">
+          <h2 class="shop-title">Boutique</h2>
+          <div class="shop-wallet" id="shop-wallet">Balance: 0 🪙</div>
+        </div>
+
+        <div class="shop-main-layout">
+          <div class="shop-preview-area">
+            <div class="shop-preview-stand">
+              <div class="shop-preview-circle">
+                <img
+                  src="/assets/animateMascot/Neutral.svg"
+                  alt="Mascot Preview"
+                  class="shop-preview-avatar"
+                />
+                <img id="shop-preview-thobe" class="mascot-item" />
+                <img id="shop-preview-kofie" class="mascot-item" />
+              </div>
+            </div>
+            <div class="shop-preview-label">Your Mascot</div>
+          </div>
+
+          <div class="shop-items-area">
+            <div class="shop-category">
+              <h3 class="shop-category-title">Headwear</h3>
+              <div class="shop-grid" id="shop-grid-kofie"></div>
+            </div>
+            <div class="shop-category">
+              <h3 class="shop-category-title">Clothing</h3>
+              <div class="shop-grid" id="shop-grid-thobe"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bottom-nav">
+          <button class="nav-btn" data-page="home">
+            <svg viewBox="0 0 24 24" width="24" height="24">
+              <path
+                d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"
+                fill="currentColor"
+              />
+            </svg>
+            <span>Home</span>
+          </button>
+          <button class="nav-btn" data-page="progress">
+            <svg viewBox="0 0 24 24" width="24" height="24">
+              <path
+                d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"
+                fill="currentColor"
+              />
+            </svg>
+            <span>Progress</span>
+          </button>
+          <button class="nav-btn" data-page="settings">
+            <svg viewBox="0 0 24 24" width="24" height="24">
+              <path
+                d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"
+                fill="currentColor"
+              />
+            </svg>
+            <span>Settings</span>
+          </button>
+          <button class="nav-btn active" data-page="shop">
+            <svg viewBox="0 0 24 24" width="24" height="24">
+              <path
+                d="M7 4h-2l-1 2v2h16V6l-1-2h-2m-10 0h10m-10 0l1 16h8l1-16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span>Shop</span>
+          </button>
+        </div>
+      </div>
+    </template>
+    <template id="tpl-mini">
+      <div class="mini mini-thin">
+        <!-- Drag handle -->
+        <div class="mini-drag drag"></div>
+
+        <!-- Row layout -->
+        <div class="mini-row">
+          <!-- Compact home icon -->
+          <button class="mini-btn" id="btn-open-main" title="Open App">
+            <svg viewBox="0 0 24 24" width="14" height="14">
+              <path
+                d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"
+                fill="currentColor"
+              />
+            </svg>
+          </button>
+
+          <!-- Text (gets all remaining space) -->
+          <div class="mini-text">
+            <span id="mini-next">Next: —</span>
+            <span id="mini-count" class="mini-count">Remaining 00:00</span>
+          </div>
+
+          <!-- Exit button -->
+          <button class="mini-btn mini-btn-exit" id="btn-exit" title="Exit">
+            <svg viewBox="0 0 24 24" width="14" height="14">
+              <path
+                d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                fill="currentColor"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </template>
+
+    <!-- ================= AUTH SCREENS ================= -->
+    <div id="auth-container" class="auth-container" style="display: none">
+      <div class="auth-card">
+        <div class="auth-logo">
+          <img src="/logo/logo.png" alt="Prayer Widget" class="auth-logo-img" />
+          <h1 class="auth-app-name">Prayer Widget</h1>
+          <p class="auth-tagline">Your companion for mindful prayer</p>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <div id="auth-login" class="auth-form" style="display: none">
+          <h2 class="auth-title">Welcome Back</h2>
+          <form id="login-form">
+            <div class="auth-field">
+              <label for="login-email">Email</label>
+              <input
+                type="email"
+                id="login-email"
+                placeholder="your@email.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+            <div class="auth-field">
+              <label for="login-password">Password</label>
+              <input
+                type="password"
+                id="login-password"
+                placeholder="Your password"
+                autocomplete="current-password"
+                required
+                minlength="8"
+              />
+            </div>
+            <div class="auth-error" style="display: none"></div>
+            <div class="auth-success" style="display: none"></div>
+            <button type="submit" class="auth-submit-btn">Sign In</button>
+          </form>
+          <div class="auth-links">
+            <a href="#" id="link-to-forgot">Forgot password?</a>
+            <span class="auth-sep">·</span>
+            <a href="#" id="link-to-signup">Create account</a>
+          </div>
+          <div class="auth-skip">
+            <a href="#" id="link-skip-login">Continue as guest</a>
+          </div>
+        </div>
+
+        <!-- SIGN UP FORM -->
+        <div id="auth-signup" class="auth-form" style="display: none">
+          <h2 class="auth-title">Create Account</h2>
+          <form id="signup-form">
+            <div class="auth-field">
+              <label for="signup-name">Display Name</label>
+              <input
+                type="text"
+                id="signup-name"
+                placeholder="Your name"
+                autocomplete="name"
+                required
+              />
+            </div>
+            <div class="auth-field">
+              <label for="signup-email">Email</label>
+              <input
+                type="email"
+                id="signup-email"
+                placeholder="your@email.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+            <div class="auth-field">
+              <label for="signup-password">Password</label>
+              <input
+                type="password"
+                id="signup-password"
+                placeholder="At least 8 characters"
+                autocomplete="new-password"
+                required
+                minlength="8"
+              />
+            </div>
+            <div class="auth-field">
+              <label for="signup-confirm-password">Confirm Password</label>
+              <input
+                type="password"
+                id="signup-confirm-password"
+                placeholder="Confirm your password"
+                autocomplete="new-password"
+                required
+                minlength="8"
+              />
+            </div>
+            <div class="auth-error" style="display: none"></div>
+            <div class="auth-success" style="display: none"></div>
+            <button type="submit" class="auth-submit-btn">
+              Create Account
+            </button>
+          </form>
+          <div class="auth-links">
+            <a href="#" id="link-to-login-from-signup"
+              >Already have an account? Sign in</a
+            >
+          </div>
+        </div>
+
+        <!-- FORGOT PASSWORD FORM -->
+        <div id="auth-forgot" class="auth-form" style="display: none">
+          <h2 class="auth-title">Reset Password</h2>
+          <p class="auth-description">
+            Enter your email and we'll send you a link to reset your password.
+          </p>
+          <form id="forgot-form">
+            <div class="auth-field">
+              <label for="forgot-email">Email</label>
+              <input
+                type="email"
+                id="forgot-email"
+                placeholder="your@email.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+            <div class="auth-error" style="display: none"></div>
+            <div class="auth-success" style="display: none"></div>
+            <button type="submit" class="auth-submit-btn">
+              Send Reset Link
+            </button>
+          </form>
+          <div class="auth-links">
+            <a href="#" id="link-to-login-from-forgot">Back to login</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Customer support link always visible on auth screens -->
+      <div class="auth-support">
+        Need help? <a href="#" id="auth-support-link">Contact Support</a>
+      </div>
+    </div>
+
+    <!-- ================= UPGRADE / PRICING MODAL ================= -->
+    <div id="pricing-modal" class="pricing-modal" style="display: none">
+      <div class="pricing-modal-content">
+        <button class="pricing-close-btn" id="pricing-close-btn">
+          &times;
+        </button>
+        <div class="pricing-header">
+          <h2>Choose Your Plan</h2>
+          <p>Enhance your prayer journey with premium features</p>
+          <p
+            id="pricing-status"
+            class="pricing-status"
+            style="display: none"
+          ></p>
+        </div>
+        <div class="pricing-cards">
+          <!-- Free Plan -->
+          <div class="pricing-card">
+            <div class="pricing-card-name">Free</div>
+            <div class="pricing-card-price">
+              <span class="pricing-amount">$0</span
+              ><span class="pricing-period">/month</span>
+            </div>
+            <ul class="pricing-features">
+              <li class="pricing-feature">✅ Accurate prayer times</li>
+              <li class="pricing-feature">✅ Athan notifications</li>
+              <li class="pricing-feature">✅ Mini overlay widget</li>
+              <li class="pricing-feature">✅ Basic progress tracking</li>
+              <li class="pricing-feature disabled">❌ Detailed analytics</li>
+              <li class="pricing-feature disabled">❌ Mascot shop</li>
+            </ul>
+            <div class="pricing-card-footer">Current Plan</div>
+          </div>
+          <!-- Premium Plan -->
+          <div class="pricing-card pricing-card-premium">
+            <div class="pricing-card-badge">MOST POPULAR</div>
+            <div class="pricing-card-name">Premium</div>
+            <div class="pricing-card-price">
+              <span class="pricing-amount">$2.99</span
+              ><span class="pricing-period">/month</span>
+            </div>
+            <ul class="pricing-features">
+              <li class="pricing-feature">✅ Everything in Free</li>
+              <li class="pricing-feature">✅ Detailed prayer analytics</li>
+              <li class="pricing-feature">✅ Weekly &amp; yearly insights</li>
+              <li class="pricing-feature">✅ Mascot customization shop</li>
+              <li class="pricing-feature">
+                ✅ Ad-hoc kofie &amp; thobe styles
+              </li>
+              <li class="pricing-feature">✅ Priority support</li>
+            </ul>
+            <button class="pricing-subscribe-btn" id="btn-subscribe-premium">
+              Subscribe Now
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= PREMIUM GATE OVERLAY ================= -->
+    <div id="premium-gate" class="premium-gate" style="display: none">
+      <div class="premium-gate-content">
+        <div class="premium-gate-icon">🔒</div>
+        <h3>Premium Feature</h3>
+        <p>This feature requires a Premium subscription.</p>
+        <button class="auth-submit-btn" id="btn-gate-upgrade">
+          View Plans
+        </button>
+        <button
+          class="settings-btn"
+          id="btn-gate-close"
+          style="margin-top: 8px; width: 100%"
+        >
+          Maybe Later
+        </button>
+      </div>
+    </div>
+
+    <!-- ================= SUPPORT MODAL ================= -->
+    <div id="support-modal" class="support-modal" style="display: none">
+      <div class="support-modal-content">
+        <div class="support-modal-header">
+          <h2>Help &amp; Support</h2>
+          <button class="support-close-btn" id="support-close-btn">
+            &times;
+          </button>
+        </div>
+        <div class="support-modal-body">
+          <div class="support-section">
+            <h3>Frequently Asked Questions</h3>
+            <details class="support-faq">
+              <summary>How are prayer times calculated?</summary>
+              <p>
+                Prayer times are calculated using the Adhan library based on
+                your IP-detected location. The calculation method is
+                automatically selected based on your country.
+              </p>
+            </details>
+            <details class="support-faq">
+              <summary>Why are my prayer times incorrect?</summary>
+              <p>
+                If your times seem off, your IP location may be inaccurate.
+                We're working on manual location settings in a future update.
+              </p>
+            </details>
+            <details class="support-faq">
+              <summary>How do I cancel my subscription?</summary>
+              <p>
+                You can manage your subscription from Settings &gt; Account.
+                Cancellation takes effect at the end of your billing period.
+              </p>
+            </details>
+            <details class="support-faq">
+              <summary>Is my data private and secure?</summary>
+              <p>
+                Yes. We use Supabase with row-level security. Your prayer data
+                is encrypted and only accessible to you. We never share your
+                data with third parties.
+              </p>
+            </details>
+          </div>
+          <div class="support-section">
+            <h3>Contact Us</h3>
+            <form id="support-form">
+              <div class="auth-field">
+                <label for="support-subject">Subject</label>
+                <select id="support-subject">
+                  <option value="bug">Bug Report</option>
+                  <option value="feature">Feature Request</option>
+                  <option value="account">Account Issue</option>
+                  <option value="billing">Billing Question</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div class="auth-field">
+                <label for="support-message">Message</label>
+                <textarea
+                  id="support-message"
+                  rows="4"
+                  placeholder="Describe your issue or question..."
+                  required
+                ></textarea>
+              </div>
+              <div class="auth-error" style="display: none"></div>
+              <div class="auth-success" style="display: none"></div>
+              <button type="submit" class="auth-submit-btn">
+                Send Message
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/renderer.js"></script>
+  </body>
+</html>

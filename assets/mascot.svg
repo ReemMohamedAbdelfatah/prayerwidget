@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%" id="mascot-anim">
+  <style>
+    /* State Machine Timing (6s total loop):
+      0% - 15%: Neutral
+      25% - 55%: Thinking
+      65% - 90%: Happy 
+    */
+
+    /* Head Tilt */
+    .head-group {
+      transform-origin: 100px 100px;
+      animation: state-machine 6s ease-in-out infinite;
+    }
+    @keyframes state-machine {
+      0%, 15% { transform: rotate(0deg) translateY(0); } /* Neutral */
+      25%, 55% { transform: rotate(6deg) translateY(2px); } /* Thinking (slight tilt and bob) */
+      65%, 90% { transform: rotate(0deg) translateY(0); } /* Happy */
+      100% { transform: rotate(0deg) translateY(0); } /* Back to start */
+    }
+
+    /* Eyes: Forward -> Look Up/Right -> Big Happy Squint */
+    .eye {
+      animation: eye-move 6s ease-in-out infinite;
+    }
+    @keyframes eye-move {
+      0%, 15% { transform: translate(0, 0) scaleY(1); } /* Neutral */
+      25%, 55% { transform: translate(6px, -8px) scaleY(1); } /* Thinking */
+      65%, 90% { transform: translate(0, -2px) scaleY(0.15); } /* Happy */
+      100% { transform: translate(0, 0) scaleY(1); } /* Back to start */
+    }
+
+    /* Mouth: Straight Line -> Small 'o' -> Big Smile */
+    /* Chromium supports d: path() morphing perfectly. Just ensure point count is the same. */
+    .mouth {
+      fill: none;
+      stroke: #4F46E5; /* Indigo */
+      stroke-width: 6;
+      stroke-linecap: round;
+      animation: mouth-move 6s ease-in-out infinite;
+    }
+    @keyframes mouth-move {
+      0%, 15% { d: path('M 80 130 Q 100 130 120 130'); } /* Neutral */
+      25%, 55% { d: path('M 90 125 Q 100 120 110 125'); } /* Thinking */
+      65%, 90% { d: path('M 75 120 Q 100 155 125 120'); } /* Happy */
+      100% { d: path('M 80 130 Q 100 130 120 130'); } /* Back to start */
+    }
+
+    /* Thought Bubble Popup */
+    .think-bubble {
+      opacity: 0;
+      animation: show-think 6s ease-in-out infinite;
+    }
+    @keyframes show-think {
+      0%, 15% { opacity: 0; transform: translateY(10px) scale(0.8); }
+      25%, 55% { opacity: 1; transform: translateY(0) scale(1); }
+      65%, 100% { opacity: 0; transform: translateY(-10px) scale(0.8); }
+    }
+
+    /* Happy Blush Popup */
+    .blush {
+      opacity: 0;
+      animation: show-blush 6s ease-in-out infinite;
+    }
+    @keyframes show-blush {
+      0%, 55% { opacity: 0; }
+      65%, 90% { opacity: 0.4; }
+      100% { opacity: 0; }
+    }
+
+    /* Antenna Light Blink while thinking */
+    .antenna-light {
+      animation: light-blink 6s linear infinite;
+    }
+    @keyframes light-blink {
+      0%, 20% { fill: #9CA3AF; } /* Gray off */
+      25%, 55% { fill: #F59E0B; } /* Orange on */
+      65%, 100% { fill: #10B981; } /* Green happy */
+    }
+  </style>
+
+  <g class="think-bubble" fill="#4F46E5">
+    <circle cx="145" cy="45" r="4" />
+    <circle cx="158" cy="35" r="6" />
+    <path d="M 165 25 Q 185 5 200 25 Q 210 40 185 55 Q 165 65 155 45 Q 145 25 165 25 Z" transform="translate(-15, -15) scale(0.8)"/>
+    <text x="163" y="24" font-family="sans-serif" font-weight="bold" font-size="20" fill="white">?</text>
+  </g>
+
+  <g class="head-group">
+    <line x1="100" y1="50" x2="100" y2="20" stroke="#4F46E5" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="100" cy="20" r="8" class="antenna-light" />
+
+    <rect x="50" y="50" width="100" height="100" rx="25" fill="#E0E7FF" stroke="#4F46E5" stroke-width="8"/>
+    
+    <ellipse cx="65" cy="110" rx="12" ry="6" fill="#F43F5E" class="blush" />
+    <ellipse cx="135" cy="110" rx="12" ry="6" fill="#F43F5E" class="blush" />
+
+    <circle cx="75" cy="90" r="8" fill="#4F46E5" class="eye" style="transform-origin: 75px 90px;" />
+    <circle cx="125" cy="90" r="8" fill="#4F46E5" class="eye" style="transform-origin: 125px 90px;" />
+
+    <path class="mouth" d="M 80 130 Q 100 130 120 130" />
+  </g>
+</svg>

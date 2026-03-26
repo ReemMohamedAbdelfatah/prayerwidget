@@ -1,0 +1,1065 @@
+import { getPrayerTimes, formatTime } from "./prayerTimes.js";
+import { getInternetLocation, guessCalculationMethod } from "./location.js";
+import {
+  getCatalog,
+  getShopState,
+  buyItem,
+  equipItem,
+} from "./shop/shopService.js";
+
+// Athan audio element
+const athanAudio = new Audio("./SalehAlJafarawi.mp3");
+athanAudio.volume = 1.0;
+
+// Storage key for marked prayers
+const STORAGE_KEY = "marked-prayers";
+const SUNNAH_STORAGE_KEY = "marked-sunnah";
+const HISTORY_KEY = "prayer-history";
+const PRAYER_NAMES = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+let currentProgressView = "monthly";
+
+const SUNNAH_DATA = {
+  Fajr: [
+    {
+      id: "fajr-before-2",
+      label: "2 Rak'ah before",
+      position: "before",
+      why: "The Prophet \uFDFA was more keen to observe them than other voluntary prayers, and he said about them: The two rak'ahs before Fajr are better than the world and everything in it.",
+    },
+    {
+      id: "fajr-sunrise",
+      label: "Sunrise (Ishraq)",
+      position: "after",
+      timeKey: "Sunrise",
+      why: "Whoever prays Fajr in congregation, then sits in his place remembering Allah until the sun rises, and then prays two rak'ahs, will have a reward like that of a complete Hajj and a complete 'Umrah.",
+    },
+  ],
+  Dhuhr: [
+    {
+      id: "dhuhr-before-4",
+      label: "4 Rak'ah before",
+      position: "before",
+      why: "The most beloved prayer to the Prophet \uFDFA — during it the gates of heaven are opened and supplications are answered.",
+    },
+    {
+      id: "dhuhr-after-2",
+      label: "2 Rak'ah after",
+      position: "after",
+      why: 'Part of the twelve regular Sunnah prayers. The Prophet \uFDFA said: "Whoever prays twelve rak\'ahs during the day and night, a house will be built for him in Paradise." (Muslim)',
+    },
+  ],
+  Asr: [],
+  Maghrib: [
+    {
+      id: "maghrib-after-2",
+      label: "2 Rak'ah after",
+      position: "after",
+      why: "Part of the twelve regular Sunnah prayers that the Prophet \uFDFA used to observe consistently. A house is built in Paradise for whoever maintains them. (Muslim)",
+    },
+  ],
+  Isha: [
+    {
+      id: "isha-after-2",
+      label: "2 Rak'ah after",
+      position: "after",
+      why: 'Part of the twelve regular Sunnah prayers. The Prophet \uFDFA said: "Whoever prays twelve rak\'ahs during the day and night, a house will be built for him in Paradise." (Muslim)',
+    },
+  ],
+};
+
+const PRAYER_WHY = {
+  Fajr: "Whoever prays Fajr in congregation, then sits in his place remembering Allah until the sun rises, and then prays two rak'ahs, will have a reward like that of a complete Hajj and a complete 'Umrah.",
+  Dhuhr:
+    "The most beloved prayer to the Prophet \uFDFA — during it the gates of heaven are opened and supplications are answered.",
+  Asr: "“A prayer during which deeds are raised up to Allah.”",
+  Maghrib:
+    "“The first prayer of the night. Whoever prays the Sunnah after it is like one who has stood (in prayer) for part of the night.”",
+  Isha: 'The Prophet \uFDFA said: "If they knew what was in the Isha and Fajr prayers, they would come to them even if they had to crawl." (Bukhari & Muslim)',
+};
+
+function mountTemplate(id) {
+  const target = document.getElementById("app");
+  target.innerHTML = document.getElementById(id)?.innerHTML || "";
+}
+
+const params = new URLSearchParams(location.search);
+const isMini = params.get("mini") === "1";
+
+if (isMini) {
+  document.body.classList.add("mini-mode");
+  mountTemplate("tpl-mini");
+  initMini();
+} else {
+  mountTemplate("tpl-normal");
+  initMain();
+}
+
+async function initMain() {
+  window.logger.info("Main window initialized");
+
+  const loc = await getInternetLocation();
+  window.logger.info(
+    `Location detected: ${loc.city}, ${loc.countryCode} (${loc.latitude}, ${loc.longitude}) - Timezone: ${loc.timezone}`,
+  );
+
+  const method = guessCalculationMethod(loc.countryCode);
+  const { times, nextPrayer, nextPrayerTime } = getPrayerTimes(
+    loc.latitude,
+    loc.longitude,
+    method,
+    loc.timezone,
+  );
+
+  // Update dates
+  updateDates();
+
+  // Update next prayer card
+  updateNextPrayer(nextPrayer, nextPrayerTime);
+
+  // Render prayer list (includes sunnah)
+  renderPrayerList(times);
+
+  // Populate and init prayer carousel
+  populateCarousel(times, nextPrayer);
+  initCarousel();
+
+  // Update progress
+  updateProgress();
+  syncTodayHistory();
+  initProgressPage();
+
+  // Schedule athan for all remaining prayers today
+  scheduleAthanForAllPrayers(times);
+
+  // Setup hidden button handlers
+  document
+    .getElementById("btn-mini")
+    ?.addEventListener("click", () => window.electronAPI.toggleMini());
+
+  document
+    .getElementById("btn-test-athan")
+    ?.addEventListener("click", () => playAthan());
+
+  document
+    .getElementById("btn-open-mini")
+    ?.addEventListener("click", () => window.electronAPI.toggleMini());
+
+  // Setup bottom navigation tabs
+  setupPageNav();
+
+  // Setup and render shop page
+  setupShopPage();
+  applyMascotCustomization();
+
+  // Animate mascot: Neutral -> Smiling -> Thinking (stop)
+  startMascotAnimation();
+}
+
+function setupPageNav() {
+  const homePage = document.querySelector(
+    ".app-container:not(.page-progress):not(.page-settings):not(.page-shop)",
+  );
+  const progressPage = document.querySelector(".page-progress");
+  const settingsPage = document.querySelector(".page-settings");
+  const shopPage = document.querySelector(".page-shop");
+
+  function showPage(page) {
+    if (homePage) homePage.style.display = page === "home" ? "" : "none";
+    if (progressPage)
+      progressPage.style.display = page === "progress" ? "" : "none";
+    if (settingsPage)
+      settingsPage.style.display = page === "settings" ? "" : "none";
+    if (shopPage) shopPage.style.display = page === "shop" ? "" : "none";
+
+    document.querySelectorAll(".nav-btn[data-page]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.page === page);
+    });
+
+    if (page === "progress") {
+      renderProgressPage(currentProgressView);
+    }
+  }
+
+  document.querySelectorAll(".nav-btn[data-page]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      showPage(btn.dataset.page || "home");
+    });
+  });
+
+  // Ensure initial visible page is Home
+  showPage("home");
+}
+
+function applyItemLayer(imgEl, equippedId) {
+  if (!imgEl) return;
+
+  const catalog = getCatalog();
+  const item = catalog.find((i) => i.id === equippedId);
+  if (!item || !item.asset) {
+    imgEl.style.display = "none";
+    imgEl.src = "";
+    return;
+  }
+
+  imgEl.style.display = "block";
+  imgEl.src = item.asset;
+}
+
+function applyMascotCustomization() {
+  const state = getShopState();
+
+  // Main mascot
+  applyItemLayer(document.getElementById("mascot-kofie"), state.equipped.kofie);
+  applyItemLayer(document.getElementById("mascot-thobe"), state.equipped.thobe);
+
+  // Shop preview mascot
+  applyItemLayer(
+    document.getElementById("shop-preview-kofie"),
+    state.equipped.kofie,
+  );
+  applyItemLayer(
+    document.getElementById("shop-preview-thobe"),
+    state.equipped.thobe,
+  );
+
+  const walletEl = document.getElementById("shop-wallet");
+  if (walletEl) walletEl.textContent = `Balance: ${state.wallet} 🪙`;
+}
+
+function renderCategoryGrid(slot, containerId) {
+  const grid = document.getElementById(containerId);
+  if (!grid) return;
+
+  const state = getShopState();
+  const catalog = getCatalog();
+  const itemsForSlot = catalog.filter((item) => item.slot === slot);
+
+  grid.innerHTML = itemsForSlot
+    .map((item) => {
+      const owned = state.owned.includes(item.id);
+      const equipped = state.equipped[item.slot] === item.id;
+
+      let buttonLabel = "Buy";
+      let action = "buy";
+
+      if (item.id.startsWith("none-")) {
+        action = "equip";
+        buttonLabel = "Unequip";
+      } else if (equipped) {
+        buttonLabel = "Equipped";
+        action = "none";
+      } else if (owned) {
+        buttonLabel = "Equip";
+        action = "equip";
+      } else {
+        buttonLabel = `Buy (${item.price})`;
+      }
+
+      return `
+        <div class="shop-item ${equipped ? "equipped" : ""}">
+          <div class="shop-item-icon">
+            ${item.icon ? `<img src="${item.icon}" alt="${item.name}" />` : ""}
+          </div>
+          <div class="shop-item-title">${item.name}</div>
+          <div class="shop-item-meta">${item.price ? `${item.price} 🪙` : "Free"}</div>
+          <button class="settings-btn" data-action="${action}" data-item-id="${item.id}" ${action === "none" ? "disabled" : ""}>${buttonLabel}</button>
+        </div>
+      `;
+    })
+    .join("");
+
+  grid.querySelectorAll("button[data-action]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const action = btn.dataset.action;
+      const itemId = btn.dataset.itemId;
+
+      if (action === "buy") {
+        const result = buyItem(itemId);
+        if (!result.ok) {
+          window.alert(result.reason);
+          return;
+        }
+      }
+
+      if (action === "equip" || action === "buy") {
+        const equipResult = equipItem(itemId);
+        if (!equipResult.ok) {
+          window.alert(equipResult.reason);
+          return;
+        }
+      }
+
+      renderShopPage();
+      applyMascotCustomization();
+    });
+  });
+}
+
+function renderShopPage() {
+  renderCategoryGrid("kofie", "shop-grid-kofie");
+  renderCategoryGrid("thobe", "shop-grid-thobe");
+  applyMascotCustomization();
+}
+
+function setupShopPage() {
+  renderShopPage();
+}
+
+function initProgressPage() {
+  const toggleButtons = document.querySelectorAll(
+    ".view-toggle-btn[data-view]",
+  );
+  toggleButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentProgressView = btn.dataset.view || "monthly";
+      toggleButtons.forEach((b) =>
+        b.classList.toggle("active", b.dataset.view === currentProgressView),
+      );
+      renderProgressPage(currentProgressView);
+    });
+  });
+
+  renderProgressPage(currentProgressView);
+}
+
+function getDateKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getDateKeyDaysAgo(daysAgo) {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - daysAgo);
+  return getDateKey(d);
+}
+
+function getPrayerHistory() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || "{}");
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function setPrayerHistory(history) {
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+}
+
+function syncTodayHistory() {
+  const history = getPrayerHistory();
+  history[getDateKey()] = getMarkedPrayers();
+  setPrayerHistory(history);
+}
+
+function renderProgressPage(view = "monthly") {
+  const grid = document.getElementById("progress-prayers-grid");
+  const monthName = document.getElementById("progress-month-name");
+  const analyticsEl = document.getElementById("progress-analytics");
+  const page = document.querySelector(".page-progress");
+  if (!grid || !monthName || !analyticsEl) return;
+
+  const daysBack = view === "weekly" ? 7 : view === "yearly" ? 365 : 30;
+  const history = getPrayerHistory();
+
+  if (page) page.classList.toggle("progress-yearly", view === "yearly");
+
+  monthName.textContent =
+    view === "weekly"
+      ? "Last 7 days"
+      : view === "yearly"
+        ? "Last 365 days"
+        : new Date().toLocaleDateString("en-US", {
+            month: "long",
+            year: "numeric",
+          });
+
+  const averageCompletion = computeAverageCompletion(history, daysBack);
+  const completeDays = computeCompleteDays(history, daysBack);
+  const currentStreak = computeCurrentStreak(history);
+  const bestStreak = computeBestStreak(history);
+
+  analyticsEl.innerHTML = `
+    <div class="analytics-grid">
+      <div class="analytics-card">
+        <div class="analytics-label">Average Completion</div>
+        <div class="analytics-value">${averageCompletion}%</div>
+      </div>
+      <div class="analytics-card">
+        <div class="analytics-label">Complete Days</div>
+        <div class="analytics-value">${completeDays}</div>
+      </div>
+      <div class="analytics-card">
+        <div class="analytics-label">Current Streak</div>
+        <div class="analytics-value">${currentStreak}</div>
+      </div>
+      <div class="analytics-card">
+        <div class="analytics-label">Best Streak</div>
+        <div class="analytics-value">${bestStreak}</div>
+      </div>
+    </div>
+  `;
+
+  grid.innerHTML = PRAYER_NAMES.map((prayer) => {
+    const squares = [];
+    for (let i = daysBack - 1; i >= 0; i--) {
+      const key = getDateKeyDaysAgo(i);
+      const prayed = (history[key] || []).includes(prayer);
+      squares.push(
+        `<span class="progress-square${prayed ? " prayed" : ""}" title="${key}"></span>`,
+      );
+    }
+
+    return `
+      <div class="progress-prayer-row">
+        <div class="progress-prayer-name">${prayer}</div>
+        <div class="progress-squares">${squares.join("")}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function computeAverageCompletion(history, daysBack) {
+  let sum = 0;
+  for (let i = 0; i < daysBack; i++) {
+    const key = getDateKeyDaysAgo(i);
+    const count = new Set(history[key] || []).size;
+    sum += Math.round((count / PRAYER_NAMES.length) * 100);
+  }
+  return Math.round(sum / daysBack);
+}
+
+function computeCompleteDays(history, daysBack) {
+  let count = 0;
+  for (let i = 0; i < daysBack; i++) {
+    const key = getDateKeyDaysAgo(i);
+    if (new Set(history[key] || []).size === PRAYER_NAMES.length) count++;
+  }
+  return count;
+}
+
+function computeCurrentStreak(history) {
+  let streak = 0;
+  for (let i = 0; i < 3650; i++) {
+    const key = getDateKeyDaysAgo(i);
+    if (new Set(history[key] || []).size === PRAYER_NAMES.length) streak++;
+    else break;
+  }
+  return streak;
+}
+
+function computeBestStreak(history) {
+  const keys = Object.keys(history).sort();
+  let best = 0;
+  let streak = 0;
+  let prev = null;
+
+  for (const key of keys) {
+    const complete = new Set(history[key] || []).size === PRAYER_NAMES.length;
+    if (!complete) {
+      streak = 0;
+      prev = null;
+      continue;
+    }
+
+    if (!prev) {
+      streak = 1;
+    } else {
+      const prevDate = new Date(prev);
+      const curDate = new Date(key);
+      const diffDays = Math.round((curDate - prevDate) / 86400000);
+      streak = diffDays === 1 ? streak + 1 : 1;
+    }
+
+    prev = key;
+    if (streak > best) best = streak;
+  }
+
+  return best;
+}
+
+function startMascotAnimation() {
+  const heads = document.querySelectorAll(".mascot-head");
+  if (heads.length === 0) return;
+
+  let current = 0;
+  const lastFrame = heads.length - 1;
+  const frameDelay = 2000;
+
+  const timer = setInterval(() => {
+    heads[current].classList.remove("mascot-head-active");
+    heads[current].style.opacity = "";
+    current++;
+    heads[current].classList.add("mascot-head-active");
+    if (current >= lastFrame) {
+      clearInterval(timer);
+      // Hide all previous head frames so they don't bleed through
+      for (let i = 0; i < lastFrame; i++) {
+        heads[i].style.display = "none";
+      }
+      // Hide the base body and remove clip-path so thinking pose shows fully
+      const base = document.querySelector(".mascot-base");
+      if (base) base.style.display = "none";
+      heads[current].style.clipPath = "none";
+      startPupilFollow();
+    }
+  }, frameDelay);
+}
+
+let celebrateTimer = null;
+
+function celebrateMark() {
+  // Scroll up to the mascot area
+  const circle = document.querySelector(".character-circle");
+  if (circle) circle.scrollIntoView({ behavior: "smooth", block: "center" });
+
+  // Show celebration emoji
+  const emoji = document.createElement("div");
+  emoji.className = "celebrate-emoji";
+  emoji.textContent = "\uD83C\uDF89";
+  if (circle) {
+    circle.appendChild(emoji);
+  }
+  setTimeout(() => emoji.remove(), 2000);
+
+  // Swap to Excited SVG
+  const thinkingObj = document.getElementById("thinking-svg-obj");
+  if (!thinkingObj) return;
+  const excitedImg = document.createElement("img");
+  excitedImg.src = "/assets/animateMascot/Excited.svg";
+  excitedImg.className = thinkingObj.className;
+  excitedImg.style.clipPath = "none";
+  excitedImg.style.display = "";
+  thinkingObj.style.display = "none";
+  thinkingObj.parentNode.insertBefore(excitedImg, thinkingObj.nextSibling);
+
+  // Restore thinking SVG after 5 seconds
+  if (celebrateTimer) clearTimeout(celebrateTimer);
+  celebrateTimer = setTimeout(() => {
+    excitedImg.remove();
+    thinkingObj.style.display = "";
+    celebrateTimer = null;
+  }, 5000);
+}
+
+function startPupilFollow() {
+  const obj = document.getElementById("thinking-svg-obj");
+  if (!obj) return;
+
+  const init = () => {
+    const svgDoc = obj.contentDocument;
+    if (!svgDoc) return;
+    const pupilL = svgDoc.getElementById("pupil-left");
+    const pupilR = svgDoc.getElementById("pupil-right");
+    const scleraL = svgDoc.getElementById("sclera-left");
+    const scleraR = svgDoc.getElementById("sclera-right");
+    if (!pupilL || !pupilR || !scleraL || !scleraR) return;
+
+    // Compute max allowed shift per eye from sclera vs pupil bounding boxes
+    function getMaxShift(sclera, pupil) {
+      const sb = sclera.getBBox();
+      const pb = pupil.getBBox();
+      return {
+        left: pb.x - sb.x,
+        right: sb.x + sb.width - (pb.x + pb.width),
+        up: pb.y - sb.y,
+        down: sb.y + sb.height - (pb.y + pb.height),
+      };
+    }
+
+    const limL = getMaxShift(scleraL, pupilL);
+    const limR = getMaxShift(scleraR, pupilR);
+
+    const circle = document.querySelector(".character-circle");
+
+    document.addEventListener("mousemove", (e) => {
+      const rect = circle.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = e.clientX - cx;
+      const dy = e.clientY - cy;
+      const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+      // Normalize direction, scale to a comfortable follow range
+      const maxFollow = 12;
+      const nx = (dx / dist) * maxFollow;
+      const ny = (dy / dist) * maxFollow;
+
+      // Clamp each eye independently to its sclera bounds
+      const lx = Math.max(-limL.left, Math.min(limL.right, nx));
+      const ly = Math.max(-limL.up, Math.min(limL.down, ny));
+      const rx = Math.max(-limR.left, Math.min(limR.right, nx));
+      const ry = Math.max(-limR.up, Math.min(limR.down, ny));
+
+      pupilL.setAttribute("transform", `translate(${lx}, ${ly})`);
+      pupilR.setAttribute("transform", `translate(${rx}, ${ry})`);
+    });
+  };
+
+  if (obj.contentDocument && obj.contentDocument.getElementById("pupil-left")) {
+    init();
+  } else {
+    obj.addEventListener("load", init);
+  }
+}
+
+async function initMini() {
+  window.logger.info("Mini window initialized");
+
+  const loc = await getInternetLocation();
+  const method = guessCalculationMethod(loc.countryCode);
+  const { nextPrayer, nextPrayerTime } = getPrayerTimes(
+    loc.latitude,
+    loc.longitude,
+    method,
+    loc.timezone,
+  );
+
+  document.getElementById("mini-next").textContent =
+    `${nextPrayer}: ${formatTime(nextPrayerTime)}`;
+
+  startCountdown(document.getElementById("mini-count"), nextPrayerTime);
+
+  document
+    .getElementById("btn-open-main")
+    .addEventListener("click", () => window.electronAPI.showMain());
+
+  document
+    .getElementById("btn-exit")
+    .addEventListener("click", () => window.electronAPI.quitApp());
+}
+
+function updateDates() {
+  const now = new Date();
+
+  // Gregorian date
+  const gregorianOptions = { weekday: "long", month: "long", day: "numeric" };
+  const gregorianDate = now.toLocaleDateString("en-US", gregorianOptions);
+  document.getElementById("date-gregorian").textContent = gregorianDate;
+
+  // Hijri date (approximation - you can use a library like hijri-date for accuracy)
+  const hijriDate = toHijri(now);
+  document.getElementById("date-hijri").textContent = hijriDate;
+}
+
+function toHijri(date) {
+  // Simple approximation - for production use a proper Hijri calendar library
+  const gregorianYear = date.getFullYear();
+  const gregorianMonth = date.getMonth() + 1;
+  const gregorianDay = date.getDate();
+
+  // Approximate conversion (622 years difference)
+  const hijriYear = Math.floor(gregorianYear - 621.5643);
+
+  const hijriMonths = [
+    "Muharram",
+    "Safar",
+    "Rabi al-Awwal",
+    "Rabi al-Thani",
+    "Jumada al-Awwal",
+    "Jumada al-Thani",
+    "Rajab",
+    "Shaban",
+    "Ramadan",
+    "Shawwal",
+    "Dhu al-Qadah",
+    "Dhu al-Hijjah",
+  ];
+
+  // Use current Gregorian month as approximation
+  const hijriMonth = hijriMonths[gregorianMonth % 12];
+
+  return `${gregorianDay} ${hijriMonth} ${hijriYear}`;
+}
+
+function updateNextPrayer(prayerName, prayerTime) {
+  const now = new Date();
+  const diff = prayerTime - now;
+
+  const hours = Math.floor(diff / 3600000);
+  const minutes = Math.floor((diff % 3600000) / 60000);
+
+  document.getElementById("next-prayer-name").textContent = prayerName;
+  document.getElementById("next-prayer-time").textContent =
+    hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+
+  // Update every minute
+  setTimeout(() => updateNextPrayer(prayerName, prayerTime), 60000);
+}
+
+function populateCarousel(times, nextPrayer) {
+  const prayerKeys = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+  prayerKeys.forEach((key) => {
+    const el = document.getElementById(`carousel-${key.toLowerCase()}`);
+    if (el) el.textContent = formatTime(times[key]);
+  });
+  // Highlight the next prayer card
+  const cards = document.querySelectorAll("#carousel-data .carousel-card");
+  cards.forEach((card) => {
+    card.classList.toggle("active", card.dataset.prayer === nextPrayer);
+  });
+}
+
+function initCarousel() {
+  const prayerKeys = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+  const dataContainer = document.getElementById("carousel-data");
+  const slotLeft = document.getElementById("carousel-slot-left");
+  const slotRight = document.getElementById("carousel-slot-right");
+  const prevBtn = document.getElementById("carousel-prev");
+  const nextBtn = document.getElementById("carousel-next");
+  if (!dataContainer || !slotLeft || !slotRight || !prevBtn || !nextBtn) return;
+
+  const cards = Array.from(dataContainer.querySelectorAll(".carousel-card"));
+  let currentIndex = 0; // left card index; right card = currentIndex + 1
+
+  function render() {
+    slotLeft.innerHTML = "";
+    slotRight.innerHTML = "";
+    const leftCard = cards[currentIndex].cloneNode(true);
+    slotLeft.appendChild(leftCard);
+    if (currentIndex + 1 < cards.length) {
+      const rightCard = cards[currentIndex + 1].cloneNode(true);
+      slotRight.appendChild(rightCard);
+    }
+  }
+
+  prevBtn.addEventListener("click", () => {
+    if (currentIndex > 0) {
+      currentIndex--;
+      render();
+    }
+  });
+  nextBtn.addEventListener("click", () => {
+    if (currentIndex + 1 < cards.length - 1) {
+      currentIndex++;
+      render();
+    }
+  });
+
+  // Start centered on next prayer if possible
+  const nextActive = cards.findIndex((c) => c.classList.contains("active"));
+  if (nextActive >= 0) {
+    currentIndex = Math.max(0, Math.min(nextActive, cards.length - 2));
+  }
+
+  render();
+}
+
+function renderPrayerList(times) {
+  const prayerKeys = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+  const markedPrayers = getMarkedPrayers();
+  const markedSunnah = getMarkedSunnah();
+  const now = new Date();
+
+  const prayerListEl = document.getElementById("prayer-list");
+  prayerListEl.innerHTML = "";
+
+  prayerKeys.forEach((prayer, idx) => {
+    const prayerTime = times[prayer];
+    const isPast = prayerTime < now;
+    const isMarked = markedPrayers.includes(prayer);
+    const nextPrayerKey = prayerKeys[idx + 1];
+    const nextPrayerTime = nextPrayerKey ? times[nextPrayerKey] : null;
+    const canUnmark = isMarked && (!nextPrayerTime || nextPrayerTime > now);
+    const sunnahs = SUNNAH_DATA[prayer] || [];
+    const beforeSunnahs = sunnahs.filter((s) => s.position === "before");
+    const afterSunnahs = sunnahs.filter((s) => s.position === "after");
+
+    // Render "before" sunnah sub-items
+    beforeSunnahs.forEach((s) => {
+      prayerListEl.appendChild(
+        buildSunnahItem(s, isPast, canUnmark, markedSunnah, times),
+      );
+    });
+
+    // Render main prayer item
+    const prayerItem = document.createElement("div");
+    prayerItem.className = `prayer-item${!isPast && !isMarked ? " prayer-item-dimmed" : ""}`;
+
+    prayerItem.innerHTML = `
+      <div class="prayer-checkbox ${isMarked ? "checked" : ""}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+      <div class="prayer-info">
+        <div class="prayer-name">${prayer}</div>
+        <div class="prayer-time">${formatTime(prayerTime)}</div>
+      </div>
+      <div class="prayer-action">
+        <button class="why-btn">Why?</button>
+      </div>
+    `;
+
+    prayerListEl.appendChild(prayerItem);
+
+    // Why? button shows explanation popup
+    const whyBtn = prayerItem.querySelector(".why-btn");
+    if (whyBtn) {
+      whyBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        showWhyPopup(PRAYER_WHY[prayer] || "", whyBtn);
+      });
+    }
+
+    // Click on the card to toggle mark/unmark
+    if (isPast || isMarked) {
+      prayerItem.style.cursor = "pointer";
+      prayerItem.addEventListener("click", () => {
+        if (isMarked && canUnmark) {
+          unmarkPrayer(prayer);
+        } else if (!isMarked && isPast) {
+          markPrayer(prayer);
+          celebrateMark();
+        } else {
+          return;
+        }
+        renderPrayerList(times);
+        updateProgress();
+      });
+    }
+
+    // Render "after" sunnah sub-items
+    afterSunnahs.forEach((s) => {
+      prayerListEl.appendChild(
+        buildSunnahItem(s, isPast, canUnmark, markedSunnah, times),
+      );
+    });
+  });
+}
+
+function showWhyPopup(text, anchorBtn) {
+  const parentItem = anchorBtn.closest(".prayer-item, .sunnah-item");
+
+  // If this button's popup is already open, collapse it
+  const existing = parentItem && parentItem.nextElementSibling;
+  if (existing && existing.classList.contains("why-popup")) {
+    existing.remove();
+    return;
+  }
+
+  // Close any other open popup
+  const other = document.querySelector(".why-popup");
+  if (other) other.remove();
+
+  if (!text || !parentItem) return;
+
+  const popup = document.createElement("div");
+  popup.className = "why-popup";
+  popup.textContent = text;
+  parentItem.after(popup);
+
+  // Close on click outside
+  const closeHandler = (e) => {
+    if (!popup.contains(e.target) && e.target !== anchorBtn) {
+      popup.remove();
+      document.removeEventListener("click", closeHandler);
+    }
+  };
+  setTimeout(() => document.addEventListener("click", closeHandler), 0);
+}
+
+function buildSunnahItem(s, isPast, canUnmark, markedSunnah, times) {
+  const isMarked = markedSunnah.includes(s.id);
+  const item = document.createElement("div");
+  item.className = `sunnah-item${!isPast && !isMarked ? " sunnah-item-dimmed" : ""}`;
+
+  item.innerHTML = `
+    <div class="sunnah-checkbox ${isMarked ? "checked" : ""}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+    </div>
+    <div class="sunnah-info">
+      <div class="sunnah-label">${s.label}${s.timeKey && times[s.timeKey] ? " · " + formatTime(times[s.timeKey]) : ""}</div>
+    </div>
+    <div class="sunnah-action">
+      <button class="why-btn">Why?</button>
+    </div>
+  `;
+
+  // Why? button shows explanation popup
+  const whyBtn = item.querySelector(".why-btn");
+  if (whyBtn) {
+    whyBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      showWhyPopup(s.why || "", whyBtn);
+    });
+  }
+
+  // Click on the sunnah card to toggle mark/unmark
+  if (isPast || isMarked) {
+    item.style.cursor = "pointer";
+    item.addEventListener("click", () => {
+      if (isMarked && canUnmark) {
+        unmarkSunnah(s.id);
+      } else if (!isMarked && isPast) {
+        markSunnah(s.id);
+        celebrateMark();
+      } else {
+        return;
+      }
+      renderPrayerList(times);
+    });
+  }
+
+  return item;
+}
+
+function getMarkedPrayers() {
+  const today = new Date().toDateString();
+  const stored = localStorage.getItem(STORAGE_KEY);
+
+  if (!stored) return [];
+
+  try {
+    const data = JSON.parse(stored);
+    // Reset if it's a new day
+    if (data.date !== today) {
+      localStorage.removeItem(STORAGE_KEY);
+      return [];
+    }
+    return data.prayers || [];
+  } catch {
+    return [];
+  }
+}
+
+function markPrayer(prayerName) {
+  const today = new Date().toDateString();
+  const markedPrayers = getMarkedPrayers();
+
+  if (!markedPrayers.includes(prayerName)) {
+    markedPrayers.push(prayerName);
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        date: today,
+        prayers: markedPrayers,
+      }),
+    );
+    syncTodayHistory();
+  }
+}
+
+function unmarkPrayer(prayerName) {
+  const today = new Date().toDateString();
+  const markedPrayers = getMarkedPrayers().filter((p) => p !== prayerName);
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({ date: today, prayers: markedPrayers }),
+  );
+  syncTodayHistory();
+}
+
+function getMarkedSunnah() {
+  const today = new Date().toDateString();
+  const stored = localStorage.getItem(SUNNAH_STORAGE_KEY);
+  if (!stored) return [];
+  try {
+    const data = JSON.parse(stored);
+    if (data.date !== today) {
+      localStorage.removeItem(SUNNAH_STORAGE_KEY);
+      return [];
+    }
+    return data.items || [];
+  } catch {
+    return [];
+  }
+}
+
+function markSunnah(sunnahId) {
+  const today = new Date().toDateString();
+  const marked = getMarkedSunnah();
+  if (!marked.includes(sunnahId)) {
+    marked.push(sunnahId);
+    localStorage.setItem(
+      SUNNAH_STORAGE_KEY,
+      JSON.stringify({ date: today, items: marked }),
+    );
+  }
+}
+
+function unmarkSunnah(sunnahId) {
+  const today = new Date().toDateString();
+  const marked = getMarkedSunnah().filter((id) => id !== sunnahId);
+  localStorage.setItem(
+    SUNNAH_STORAGE_KEY,
+    JSON.stringify({ date: today, items: marked }),
+  );
+}
+
+function updateProgress() {
+  const markedPrayers = getMarkedPrayers();
+  const totalPrayers = 5; // Fajr, Dhuhr, Asr, Maghrib, Isha
+  const percentage = Math.round((markedPrayers.length / totalPrayers) * 100);
+
+  // Update progress bar
+  const progressFill = document.getElementById("progress-fill");
+  if (progressFill) {
+    progressFill.style.width = `${percentage}%`;
+  }
+
+  // Update progress text
+  const progressText = document.getElementById("progress-text");
+  if (progressText) {
+    progressText.textContent = `${percentage}% Complete Today`;
+  }
+
+  // Update prayer count
+  const prayerCount = document.getElementById("prayer-count");
+  if (prayerCount) {
+    prayerCount.textContent = `${markedPrayers.length}/${totalPrayers}`;
+  }
+}
+
+function startCountdown(el, target) {
+  let athanPlayed = false;
+
+  const update = () => {
+    const diff = target - new Date();
+
+    // Play athan when prayer time arrives (within 1 second window)
+    if (diff <= 0 && diff > -1000 && !athanPlayed) {
+      athanPlayed = true;
+      playAthan();
+    }
+
+    if (diff <= 0) return (el.textContent = "🕌 Now");
+
+    const h = Math.floor(diff / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    el.textContent = `${h}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+  };
+  update();
+  setInterval(update, 1000);
+}
+
+// Play athan sound
+function playAthan() {
+  window.logger.info("Playing Athan");
+  athanAudio.currentTime = 0;
+  athanAudio.play().catch((err) => {
+    window.logger.error("Failed to play athan:", err);
+  });
+}
+
+// Schedule athan for all prayer times (excluding Sunrise)
+function scheduleAthanForAllPrayers(times) {
+  const prayerKeys = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+  const now = new Date();
+
+  prayerKeys.forEach((prayer) => {
+    const prayerTime = times[prayer];
+    if (prayerTime && prayerTime > now) {
+      const delay = prayerTime - now;
+      setTimeout(() => {
+        window.logger.info(`Athan time for ${prayer}`);
+        playAthan();
+      }, delay);
+    }
+  });
+}

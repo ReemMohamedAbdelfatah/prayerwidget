@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(copy \"c:\\\\Users\\\\reemm\\\\OneDrive\\\\Pictures\\\\Screenshots\\\\لقطة شاشة 2026-01-25 100752.png\" \"F:\\\\prayerwidget\\\\assets\\\\character.png\")",
+      "Bash(cmd /c copy \"c:\\\\Users\\\\reemm\\\\OneDrive\\\\Pictures\\\\Screenshots\\\\لقطة شاشة 2026-01-25 100752.png\" \"F:\\\\prayerwidget\\\\assets\\\\character.png\")",
+      "Bash(powershell -Command:*)",
+      "Bash(npm start)"
+    ]
+  }
+}

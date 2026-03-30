@@ -5,6 +5,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("electronAPI", {
   toggleMini: () => ipcRenderer.invoke("toggle-mini"),
   showMain: () => ipcRenderer.invoke("show-main"),
+  showMainAndCloseMini: () => ipcRenderer.invoke("show-main-and-close-mini"),
   quitApp: () => ipcRenderer.invoke("quit-app"),
   openExternal: (url) => ipcRenderer.invoke("open-external", url),
 });

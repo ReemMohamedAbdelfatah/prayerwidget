@@ -21,6 +21,10 @@ body {
   animation: fadeIn 0.6s ease forwards;
 }
 
+body.mini-mode {
+  background: transparent;
+}
+
 @keyframes fadeIn {
   to {
     opacity: 1;
@@ -92,6 +96,13 @@ body {
 .header-btn:hover {
   opacity: 0.8;
   background: rgba(255, 255, 255, 0.1);
+}
+
+.header-open-mini-icon {
+  width: 22px;
+  height: 22px;
+  display: block;
+  filter: brightness(0) saturate(100%) invert(100%);
 }
 
 .menu-btn {
@@ -192,6 +203,50 @@ body {
   opacity: 1;
   filter: grayscale(0);
   color: #f5a623;
+}
+
+.header-audio-toggle {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.header-audio-toggle.muted {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.header-audio-toggle.muted::after {
+  content: "";
+  position: absolute;
+  width: 2px;
+  height: 130%;
+  top: -15%;
+  left: 50%;
+  background: rgba(255, 133, 133, 0.95);
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
+}
+
+.header-salawat-icon {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.header-audio-toggle svg,
+.header-open-mini-icon {
+  width: 20px;
+  height: 20px;
 }
 
 .next-prayer-label {
@@ -677,7 +732,9 @@ object.mascot-head {
   background: rgba(245, 166, 35, 0.15);
   border: 1px solid rgba(245, 166, 35, 0.3);
   color: #f5a623;
-  padding: 5px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
   border-radius: 50%;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -685,6 +742,14 @@ object.mascot-head {
   align-items: center;
   justify-content: center;
   line-height: 0;
+}
+
+.why-btn-icon {
+  width: 16px;
+  height: 16px;
+  display: block;
+  filter: brightness(0) saturate(100%) invert(68%) sepia(73%) saturate(1732%)
+    hue-rotate(350deg) brightness(100%) contrast(92%);
 }
 
 .why-btn:hover {
@@ -1295,13 +1360,7 @@ object.mascot-head {
   display: flex;
   align-items: center;
   justify-content: center;
-  background:
-    radial-gradient(
-      circle at 20% 10%,
-      rgba(255, 255, 255, 0.06),
-      transparent 45%
-    ),
-    linear-gradient(135deg, #242529 0%, #2b2b2f 100%);
+  background: transparent;
 }
 
 .mini-dialog {
@@ -1403,37 +1462,41 @@ object.mascot-head {
 }
 
 .mini-toggle-icon-salawat {
-  font-size: 20px;
+  font-size: 22px;
+  font-weight: 700;
   line-height: 1;
 }
 
 .mini-copy {
-  margin-top: 2px;
+  margin-top: 8px;
   margin-bottom: 16px;
-  text-align: center;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 12px;
+  white-space: nowrap;
 }
 
 .mini-title {
   margin: 0;
-  font-size: 44px;
+  font-size: clamp(24px, 5.2vw, 30px);
   line-height: 1;
   letter-spacing: 0.2px;
   color: #2d3131;
   font-family: Georgia, "Times New Roman", serif;
   font-weight: 600;
-  text-wrap: balance;
 }
 
 .mini-subtitle {
-  margin: 10px 0 4px;
-  font-size: 15px;
+  margin: 0;
+  font-size: 20px;
   color: rgba(45, 49, 49, 0.9);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .mini-count {
   margin: 0;
-  font-size: 13px;
+  font-size: 15px;
   color: rgba(45, 49, 49, 0.7);
 }
 

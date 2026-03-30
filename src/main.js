@@ -100,7 +100,7 @@ function createMiniWindow() {
 
   miniWindow = new BrowserWindow({
     width: 420,
-    height: 330,
+    height: 370,
     frame: false,
     transparent: true,
     alwaysOnTop: true,
@@ -185,6 +185,12 @@ ipcMain.handle("toggle-mini", () => {
 
 ipcMain.handle("show-main", () => {
   if (mainWindow) mainWindow.show();
+  return true;
+});
+
+ipcMain.handle("show-main-and-close-mini", () => {
+  if (mainWindow) mainWindow.show();
+  if (miniWindow && miniWindow.isVisible()) miniWindow.hide();
   return true;
 });
 

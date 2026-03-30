@@ -102,6 +102,7 @@ if (isMini) {
 
 async function initMain() {
   window.logger.info("Main window initialized");
+  loadAudioPreferences();
 
   const loc = await getInternetLocation();
   window.logger.info(
@@ -143,12 +144,18 @@ async function initMain() {
     ?.addEventListener("click", () => window.electronAPI.toggleMini());
 
   document
-    .getElementById("btn-test-athan")
-    ?.addEventListener("click", () => playAthan());
+    .getElementById("btn-toggle-athan")
+    ?.addEventListener("click", () => setAthanMuted(!isAthanMuted));
+
+  document
+    .getElementById("btn-toggle-salawat")
+    ?.addEventListener("click", () => setSalawatMuted(!isSalawatMuted));
 
   document
     .getElementById("btn-open-mini")
     ?.addEventListener("click", () => window.electronAPI.toggleMini());
+
+  syncAudioToggleUI();
 
   // Setup bottom navigation tabs
   setupPageNav();
@@ -234,19 +241,37 @@ function setAthanMuted(nextMuted) {
   isAthanMuted = Boolean(nextMuted);
   applyAudioMuteState();
   saveAudioPreferences();
-  syncMiniAudioToggleUI();
+  syncAudioToggleUI();
 }
 
 function setSalawatMuted(nextMuted) {
   isSalawatMuted = Boolean(nextMuted);
   applyAudioMuteState();
   saveAudioPreferences();
-  syncMiniAudioToggleUI();
+  syncAudioToggleUI();
 }
 
-function syncMiniAudioToggleUI() {
+function syncAudioToggleUI() {
+  const mainAthanBtn = document.getElementById("btn-toggle-athan");
+  const mainSalawatBtn = document.getElementById("btn-toggle-salawat");
   const athanBtn = document.getElementById("btn-mini-toggle-athan");
   const salawatBtn = document.getElementById("btn-mini-toggle-salawat");
+
+  if (mainAthanBtn) {
+    mainAthanBtn.classList.toggle("muted", isAthanMuted);
+    mainAthanBtn.setAttribute(
+      "title",
+      isAthanMuted ? "Athan muted" : "Athan unmuted",
+    );
+  }
+
+  if (mainSalawatBtn) {
+    mainSalawatBtn.classList.toggle("muted", isSalawatMuted);
+    mainSalawatBtn.setAttribute(
+      "title",
+      isSalawatMuted ? "Salawat muted" : "Salawat unmuted",
+    );
+  }
 
   if (athanBtn) {
     athanBtn.classList.toggle("muted", isAthanMuted);
@@ -693,16 +718,16 @@ async function initMini() {
   );
 
   const miniTitleEl = document.getElementById("mini-title");
-  if (miniTitleEl) miniTitleEl.textContent = `${nextPrayer} Next.`;
-
-  const miniNextEl = document.getElementById("mini-next");
-  if (miniNextEl) miniNextEl.textContent = `At ${formatTime(nextPrayerTime)}`;
+  if (miniTitleEl) miniTitleEl.textContent = `${nextPrayer} After`;
 
   startCountdown(document.getElementById("mini-count"), nextPrayerTime);
 
   document
     .getElementById("btn-open-main")
-    .addEventListener("click", () => window.electronAPI.showMain());
+    .addEventListener("click", async () => {
+      await window.electronAPI.showMain();
+      await window.electronAPI.toggleMini();
+    });
 
   document
     .getElementById("btn-exit")
@@ -716,7 +741,7 @@ async function initMini() {
     .getElementById("btn-mini-toggle-salawat")
     ?.addEventListener("click", () => setSalawatMuted(!isSalawatMuted));
 
-  syncMiniAudioToggleUI();
+  syncAudioToggleUI();
 }
 
 function updateDates() {
@@ -877,7 +902,14 @@ function renderPrayerList(times) {
         <div class="prayer-time">${formatTime(prayerTime)}</div>
       </div>
       <div class="prayer-action">
-        <button class="why-btn">Why?</button>
+        <button class="why-btn" aria-label="Why this prayer?">
+          <img
+            src="/assets/icons/info.svg"
+            alt=""
+            aria-hidden="true"
+            class="why-btn-icon"
+          />
+        </button>
       </div>
     `;
 
@@ -964,7 +996,14 @@ function buildSunnahItem(s, isPast, canUnmark, markedSunnah, times) {
       <div class="sunnah-label">${s.label}${s.timeKey && times[s.timeKey] ? " · " + formatTime(times[s.timeKey]) : ""}</div>
     </div>
     <div class="sunnah-action">
-      <button class="why-btn">Why?</button>
+      <button class="why-btn" aria-label="Why this sunnah?">
+        <img
+          src="/assets/icons/info.svg"
+          alt=""
+          aria-hidden="true"
+          class="why-btn-icon"
+        />
+      </button>
     </div>
   `;
 

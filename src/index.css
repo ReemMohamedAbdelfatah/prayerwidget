@@ -91,6 +91,7 @@ body.mini-mode {
   justify-content: center;
   transition: all 0.2s ease;
   border-radius: 8px;
+  outline: none;
 }
 
 .header-btn:hover {
@@ -308,18 +309,76 @@ body.mini-mode {
   background: rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(20px);
   border-radius: 14px;
-  padding: 12px 8px;
+  padding: 20px 8px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   text-align: center;
   transition:
     border-color 0.3s ease,
     background 0.3s ease,
     opacity 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Carousel card background images */
+.carousel-card[data-prayer="Fajr"] {
+  background-image: url("/Salawat-img/fajr.jpg");
+}
+
+.carousel-card[data-prayer="Dhuhr"] {
+  background-image: url("/Salawat-img/duhur.jpg");
+}
+
+.carousel-card[data-prayer="Asr"] {
+  background-image: url("/Salawat-img/Asr.jpg");
+}
+
+.carousel-card[data-prayer="Maghrib"] {
+  background-image: url("/Salawat-img/Magrib.jpg");
+}
+
+.carousel-card[data-prayer="Isha"] {
+  background-image: url("/Salawat-img/Isha.jpg");
+}
+
+/* Semi-transparent overlay for readability */
+.carousel-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(26, 35, 50, 0.35) 0%,
+    rgba(45, 62, 82, 0.4) 100%
+  );
+  z-index: 1;
+}
+
+/* Ensure content sits above overlay */
+.carousel-card-icon,
+.carousel-card-name,
+.carousel-card-time {
+  position: relative;
+  z-index: 2;
 }
 
 .carousel-card.active {
-  border-color: rgba(245, 166, 35, 0.5);
-  background: rgba(245, 166, 35, 0.12);
+  border-color: rgba(245, 166, 35, 0.8);
+  border-width: 2px;
+}
+
+.carousel-card.active::before {
+  background: linear-gradient(
+    135deg,
+    rgba(26, 35, 50, 0.25) 0%,
+    rgba(45, 62, 82, 0.3) 100%
+  );
 }
 
 .carousel-card-icon {
@@ -328,15 +387,16 @@ body.mini-mode {
 }
 
 .carousel-card-name {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 700;
   color: #ffffff;
-  margin-bottom: 2px;
+  margin-bottom: 4px;
 }
 
 .carousel-card-time {
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.6);
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.8);
 }
 
 /* ---------------------------
@@ -591,15 +651,67 @@ object.mascot-head {
   gap: 12px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   transition: all 0.2s ease;
+  position: relative;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+}
+
+/* Prayer background images */
+.prayer-item[data-prayer="fajr"] {
+  background-image: url("/Salawat-img/fajr.jpg");
+}
+
+.prayer-item[data-prayer="dhuhr"] {
+  background-image: url("/Salawat-img/duhur.jpg");
+}
+
+.prayer-item[data-prayer="asr"] {
+  background-image: url("/Salawat-img/Asr.jpg");
+}
+
+.prayer-item[data-prayer="maghrib"] {
+  background-image: url("/Salawat-img/Magrib.jpg");
+}
+
+.prayer-item[data-prayer="isha"] {
+  background-image: url("/Salawat-img/Isha.jpg");
+}
+
+/* Semi-transparent overlay for readability */
+.prayer-item::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(26, 35, 50, 0.75) 0%,
+    rgba(45, 62, 82, 0.8) 100%
+  );
+  z-index: 1;
+}
+
+/* Ensure content sits above overlay */
+.prayer-item > * {
+  position: relative;
+  z-index: 2;
 }
 
 .prayer-item-dimmed {
-  opacity: 0.4;
+  opacity: 0.5;
   pointer-events: none;
 }
 
 .prayer-item:hover {
-  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.prayer-item:hover::before {
+  background: linear-gradient(
+    135deg,
+    rgba(26, 35, 50, 0.65) 0%,
+    rgba(45, 62, 82, 0.7) 100%
+  );
 }
 
 .prayer-checkbox {
@@ -1369,7 +1481,7 @@ object.mascot-head {
   background: #d9d5c8;
   border: 1px solid rgba(30, 31, 33, 0.16);
   border-radius: 18px;
-  padding: 72px 18px 18px;
+  padding: 72px 18px 12px;
   position: relative;
   box-shadow:
     0 16px 36px rgba(0, 0, 0, 0.36),
@@ -1468,8 +1580,8 @@ object.mascot-head {
 }
 
 .mini-copy {
-  margin-top: 8px;
-  margin-bottom: 16px;
+  margin-top: 2px;
+  margin-bottom: 6px;
   display: flex;
   align-items: baseline;
   justify-content: center;
@@ -1498,6 +1610,28 @@ object.mascot-head {
   margin: 0;
   font-size: 15px;
   color: rgba(45, 49, 49, 0.7);
+}
+
+.mini-azkar {
+  margin-bottom: 4px;
+  padding: 0 12px;
+  text-align: center;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mini-azkar-text {
+  margin: 0;
+  font-size: 14px;
+  color: rgba(45, 49, 49, 0.8);
+  font-family: "Segoe UI", "Arial", sans-serif;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.4px;
+  direction: rtl;
+  unicode-bidi: bidi-override;
 }
 
 /* ---------------------------

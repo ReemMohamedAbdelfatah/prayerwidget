@@ -8,19 +8,38 @@ import {
 } from "./shop/shopService.js";
 
 // Athan audio element
-const athanAudio = new Audio("./SalehAlJafarawi.mp3");
+const athanAudio = new Audio("/SalehAlJafarawi.mp3");
 athanAudio.volume = 1.0;
-const salawatAudio = new Audio("./SalehSalatAlaNabie.MP3");
+const salawatAudio = new Audio("/SalehSalatAlaNabie.mp3");
 salawatAudio.volume = 1.0;
+
+// Resume azkar when salawat audio finishes
+salawatAudio.addEventListener("ended", () => {
+  if (isSalawatPlaying) {
+    resumeAzkarAfterSalawat();
+  }
+});
 
 const AUDIO_PREFS_KEY = "audio-preferences";
 const SALAWAT_INTERVAL_OPTIONS = [15, 30, 60];
 const DEFAULT_SALAWAT_INTERVAL_MINUTES = 30;
+const SALAWAT_TEXT = "اللهم صلي وسلم على نبينا محمد";
+const AZKAR_QUOTES = [
+  "سبحان الله",
+  "الحمد لله",
+  "لا إله إلا الله",
+  "الله أكبر",
+  "لا حول ولا قوة إلا بالله",
+];
 let isAthanMuted = false;
 let isSalawatMuted = false;
 let salawatIntervalMinutes = DEFAULT_SALAWAT_INTERVAL_MINUTES;
 let salawatReminderTimerId = null;
+let salawatCountdownTimerId = null;
+let nextSalawatTime = null;
 let audioPrefsSyncBound = false;
+let azkarRotationTimerId = null;
+let isSalawatPlaying = false;
 
 // Storage key for marked prayers
 const STORAGE_KEY = "marked-prayers";
@@ -274,20 +293,54 @@ function normalizeSalawatInterval(value) {
 
 function playSalawatReminder() {
   if (isSalawatMuted) return;
+
+  isSalawatPlaying = true;
   salawatAudio.currentTime = 0;
+
+  // Show mini overlay if not already visible
+  window.electronAPI.toggleMini().catch(() => {});
+
+  // Stop azkar rotation and display salawat text
+  stopAzkarRotation();
+  displaySalawatText();
+
+  // Play audio and resume azkar when finished
   salawatAudio.play().catch((err) => {
     window.logger.warn("Unable to play salawat reminder:", err?.message || err);
+    isSalawatPlaying = false;
+    resumeAzkarAfterSalawat();
   });
 }
 
 function startSalawatReminderScheduler() {
+  // Clear any existing timers
   if (salawatReminderTimerId) {
     clearInterval(salawatReminderTimerId);
     salawatReminderTimerId = null;
   }
+  if (salawatCountdownTimerId) {
+    clearInterval(salawatCountdownTimerId);
+    salawatCountdownTimerId = null;
+  }
 
-  const intervalMs = salawatIntervalMinutes * 60 * 1000;
-  salawatReminderTimerId = setInterval(playSalawatReminder, intervalMs);
+  // Set next salawat time (now + interval)
+  nextSalawatTime = new Date(Date.now() + salawatIntervalMinutes * 60 * 1000);
+
+  // Start countdown timer (checks every 100ms for accuracy)
+  salawatCountdownTimerId = setInterval(() => {
+    if (!nextSalawatTime) return;
+
+    const diff = nextSalawatTime - new Date();
+
+    // Play salawat when time arrives (within 100ms window)
+    if (diff <= 0 && diff > -100) {
+      playSalawatReminder();
+      // Reset for next interval
+      nextSalawatTime = new Date(
+        Date.now() + salawatIntervalMinutes * 60 * 1000,
+      );
+    }
+  }, 100);
 }
 
 function setSalawatIntervalMinutes(nextMinutes) {
@@ -296,6 +349,16 @@ function setSalawatIntervalMinutes(nextMinutes) {
 
   saveAudioPreferences();
   startSalawatReminderScheduler();
+}
+
+function getSalawatRemainingTime() {
+  if (!nextSalawatTime) return null;
+  const diff = nextSalawatTime - new Date();
+  if (diff <= 0) return 0;
+
+  const minutes = Math.floor(diff / 60000);
+  const seconds = Math.floor((diff % 60000) / 1000);
+  return { minutes, seconds, total: diff };
 }
 
 function initSalawatSettingsUI() {
@@ -309,6 +372,48 @@ function initSalawatSettingsUI() {
   select.addEventListener("change", () => {
     setSalawatIntervalMinutes(select.value);
   });
+}
+
+function getRandomAzkar() {
+  return AZKAR_QUOTES[Math.floor(Math.random() * AZKAR_QUOTES.length)];
+}
+
+function displayAzkar() {
+  if (isSalawatPlaying) return; // Don't change display while salawat is playing
+  const azkarElement = document.getElementById("mini-azkar-text");
+  if (!azkarElement) return;
+  azkarElement.textContent = getRandomAzkar();
+}
+
+function displaySalawatText() {
+  const azkarElement = document.getElementById("mini-azkar-text");
+  if (!azkarElement) return;
+  azkarElement.textContent = SALAWAT_TEXT;
+}
+
+function resumeAzkarAfterSalawat() {
+  isSalawatPlaying = false;
+  startAzkarRotation();
+}
+
+function startAzkarRotation() {
+  if (azkarRotationTimerId) {
+    clearInterval(azkarRotationTimerId);
+    azkarRotationTimerId = null;
+  }
+
+  // Display initial azkar immediately
+  displayAzkar();
+
+  // Rotate every 5 seconds
+  azkarRotationTimerId = setInterval(displayAzkar, 5000);
+}
+
+function stopAzkarRotation() {
+  if (azkarRotationTimerId) {
+    clearInterval(azkarRotationTimerId);
+    azkarRotationTimerId = null;
+  }
 }
 
 function syncSalawatSettingsUI() {
@@ -808,6 +913,7 @@ async function initMini() {
   if (miniTitleEl) miniTitleEl.textContent = `${nextPrayer} After`;
 
   startCountdown(document.getElementById("mini-count"), nextPrayerTime);
+  startSalawatReminderScheduler();
 
   document
     .getElementById("btn-open-main")
@@ -829,6 +935,7 @@ async function initMini() {
     ?.addEventListener("click", () => setSalawatMuted(!isSalawatMuted));
 
   syncAudioToggleUI();
+  startAzkarRotation();
 }
 
 function updateDates() {
@@ -977,6 +1084,7 @@ function renderPrayerList(times) {
     // Render main prayer item
     const prayerItem = document.createElement("div");
     prayerItem.className = `prayer-item${!isPast && !isMarked ? " prayer-item-dimmed" : ""}`;
+    prayerItem.setAttribute("data-prayer", prayer.toLowerCase());
 
     prayerItem.innerHTML = `
       <div class="prayer-checkbox ${isMarked ? "checked" : ""}">

@@ -1437,31 +1437,6 @@ object.mascot-head {
   color: rgba(45, 49, 49, 0.7);
 }
 
-.mini-cta {
-  width: 100%;
-  border: none;
-  border-radius: 12px;
-  background: #25282d;
-  color: #f4f2ed;
-  padding: 11px 14px;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    transform 0.2s ease,
-    background 0.2s ease;
-  -webkit-app-region: no-drag;
-}
-
-.mini-cta:hover {
-  background: #1f2226;
-  transform: translateY(-1px);
-}
-
-.mini-cta:active {
-  transform: translateY(0);
-}
-
 /* ---------------------------
    AUTH SCREENS
 ---------------------------- */

@@ -692,8 +692,11 @@ async function initMini() {
     loc.timezone,
   );
 
-  document.getElementById("mini-next").textContent =
-    `${nextPrayer}: ${formatTime(nextPrayerTime)}`;
+  const miniTitleEl = document.getElementById("mini-title");
+  if (miniTitleEl) miniTitleEl.textContent = `${nextPrayer} Next.`;
+
+  const miniNextEl = document.getElementById("mini-next");
+  if (miniNextEl) miniNextEl.textContent = `At ${formatTime(nextPrayerTime)}`;
 
   startCountdown(document.getElementById("mini-count"), nextPrayerTime);
 

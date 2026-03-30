@@ -99,8 +99,8 @@ function createMiniWindow() {
   const devServerUrl = getDevServerUrl();
 
   miniWindow = new BrowserWindow({
-    width: 260,
-    height: 95,
+    width: 420,
+    height: 330,
     frame: false,
     transparent: true,
     alwaysOnTop: true,

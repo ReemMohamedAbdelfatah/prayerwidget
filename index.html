@@ -584,36 +584,59 @@
       </div>
     </template>
     <template id="tpl-mini">
-      <div class="mini mini-thin">
-        <!-- Drag handle -->
-        <div class="mini-drag drag"></div>
+      <div class="mini">
+        <div class="mini-dialog drag">
+          <img
+            src="/assets/mascot-overlay.svg"
+            alt="Mascot illustration"
+            class="mini-mascot"
+          />
 
-        <!-- Row layout -->
-        <div class="mini-row">
-          <!-- Compact home icon -->
-          <button class="mini-btn" id="btn-open-main" title="Open App">
-            <svg viewBox="0 0 24 24" width="14" height="14">
-              <path
-                d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"
-                fill="currentColor"
-              />
-            </svg>
-          </button>
+          <div class="mini-audio-controls">
+            <button
+              class="mini-toggle-btn"
+              id="btn-mini-toggle-athan"
+              title="Toggle Athan sound"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                aria-hidden="true"
+              >
+                <path
+                  d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
 
-          <!-- Text (gets all remaining space) -->
-          <div class="mini-text">
-            <span id="mini-next">Next: —</span>
-            <span id="mini-count" class="mini-count">Remaining 00:00</span>
+            <button
+              class="mini-toggle-btn"
+              id="btn-mini-toggle-salawat"
+              title="Toggle Salawat sound"
+            >
+              <span class="mini-toggle-icon-salawat">&#xFDFA;</span>
+            </button>
           </div>
 
-          <!-- Exit button -->
-          <button class="mini-btn mini-btn-exit" id="btn-exit" title="Exit">
-            <svg viewBox="0 0 24 24" width="14" height="14">
+          <button class="mini-icon-btn" id="btn-exit" title="Exit">
+            <svg viewBox="0 0 24 24" width="20" height="20">
               <path
                 d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
                 fill="currentColor"
               />
             </svg>
+          </button>
+
+          <div class="mini-copy">
+            <h3 class="mini-title">What's Next?</h3>
+            <p class="mini-subtitle" id="mini-next">Next: —</p>
+            <p class="mini-count" id="mini-count">Remaining 00:00</p>
+          </div>
+
+          <button class="mini-cta" id="btn-open-main" title="Open App">
+            Open App
           </button>
         </div>
       </div>

@@ -10,6 +10,12 @@ import {
 // Athan audio element
 const athanAudio = new Audio("./SalehAlJafarawi.mp3");
 athanAudio.volume = 1.0;
+const salawatAudio = new Audio("./SalehSalatAlaNabie.MP3");
+salawatAudio.volume = 1.0;
+
+const AUDIO_PREFS_KEY = "audio-preferences";
+let isAthanMuted = false;
+let isSalawatMuted = false;
 
 // Storage key for marked prayers
 const STORAGE_KEY = "marked-prayers";
@@ -188,6 +194,75 @@ function setupPageNav() {
 
   // Ensure initial visible page is Home
   showPage("home");
+}
+
+function loadAudioPreferences() {
+  const raw = localStorage.getItem(AUDIO_PREFS_KEY);
+  if (!raw) {
+    applyAudioMuteState();
+    return;
+  }
+
+  try {
+    const prefs = JSON.parse(raw);
+    isAthanMuted = Boolean(prefs.athanMuted);
+    isSalawatMuted = Boolean(prefs.salawatMuted);
+  } catch {
+    isAthanMuted = false;
+    isSalawatMuted = false;
+  }
+
+  applyAudioMuteState();
+}
+
+function saveAudioPreferences() {
+  localStorage.setItem(
+    AUDIO_PREFS_KEY,
+    JSON.stringify({
+      athanMuted: isAthanMuted,
+      salawatMuted: isSalawatMuted,
+    }),
+  );
+}
+
+function applyAudioMuteState() {
+  athanAudio.muted = isAthanMuted;
+  salawatAudio.muted = isSalawatMuted;
+}
+
+function setAthanMuted(nextMuted) {
+  isAthanMuted = Boolean(nextMuted);
+  applyAudioMuteState();
+  saveAudioPreferences();
+  syncMiniAudioToggleUI();
+}
+
+function setSalawatMuted(nextMuted) {
+  isSalawatMuted = Boolean(nextMuted);
+  applyAudioMuteState();
+  saveAudioPreferences();
+  syncMiniAudioToggleUI();
+}
+
+function syncMiniAudioToggleUI() {
+  const athanBtn = document.getElementById("btn-mini-toggle-athan");
+  const salawatBtn = document.getElementById("btn-mini-toggle-salawat");
+
+  if (athanBtn) {
+    athanBtn.classList.toggle("muted", isAthanMuted);
+    athanBtn.setAttribute(
+      "title",
+      isAthanMuted ? "Athan muted" : "Athan unmuted",
+    );
+  }
+
+  if (salawatBtn) {
+    salawatBtn.classList.toggle("muted", isSalawatMuted);
+    salawatBtn.setAttribute(
+      "title",
+      isSalawatMuted ? "Salawat muted" : "Salawat unmuted",
+    );
+  }
 }
 
 function applyItemLayer(imgEl, equippedId) {
@@ -629,6 +704,16 @@ async function initMini() {
   document
     .getElementById("btn-exit")
     .addEventListener("click", () => window.electronAPI.quitApp());
+
+  document
+    .getElementById("btn-mini-toggle-athan")
+    ?.addEventListener("click", () => setAthanMuted(!isAthanMuted));
+
+  document
+    .getElementById("btn-mini-toggle-salawat")
+    ?.addEventListener("click", () => setSalawatMuted(!isSalawatMuted));
+
+  syncMiniAudioToggleUI();
 }
 
 function updateDates() {

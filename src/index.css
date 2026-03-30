@@ -1289,84 +1289,177 @@ object.mascot-head {
    MINI OVERLAY (WHITE TEXT)
 ---------------------------- */
 .mini {
-  color: #fff;
-}
-
-/* --- THIN MINI OVERLAY (Taskbar-style) --- */
-.mini-thin {
-  width: 260px;
-  height: 40px;
-  padding: 4px 8px;
-
-  background: rgba(30, 30, 30, 0.75);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
-  -webkit-app-region: drag;
-}
-
-/* draggable region */
-.mini-drag {
-  height: 8px;
-  margin-bottom: -4px;
-  -webkit-app-region: drag;
-}
-
-/* row layout */
-.mini-row {
+  width: 100vw;
+  min-height: 100vh;
+  padding: 16px;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 10px;
+  justify-content: center;
+  background:
+    radial-gradient(
+      circle at 20% 10%,
+      rgba(255, 255, 255, 0.06),
+      transparent 45%
+    ),
+    linear-gradient(135deg, #242529 0%, #2b2b2f 100%);
 }
 
-/* ICON BUTTON — Ultra Compact */
-.mini-btn {
-  background: none;
+.mini-dialog {
+  width: 100%;
+  max-width: 360px;
+  background: #d9d5c8;
+  border: 1px solid rgba(30, 31, 33, 0.16);
+  border-radius: 18px;
+  padding: 72px 18px 18px;
+  position: relative;
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  -webkit-app-region: drag;
+}
+
+.mini-mascot {
+  width: clamp(84px, 28%, 118px);
+  height: auto;
+  position: absolute;
+  top: -58px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  user-select: none;
+}
+
+.mini-icon-btn {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 28px;
+  height: 28px;
   border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(31, 34, 36, 0.8);
   cursor: pointer;
-  color: #fff !important;
-
-  padding: 0;
-  margin: 0;
-  width: 20px;
-  height: 20px;
-
   display: flex;
   align-items: center;
   justify-content: center;
-
+  transition: background 0.2s ease;
   -webkit-app-region: no-drag;
 }
 
-.mini-btn svg {
-  display: block;
+.mini-icon-btn:hover {
+  background: rgba(32, 34, 36, 0.08);
 }
 
-.mini-btn:hover {
-  opacity: 0.8;
-}
-
-/* text area takes remaining width */
-.mini-text {
+.mini-audio-controls {
+  position: absolute;
+  top: 10px;
+  right: 12px;
   display: flex;
-  gap: 10px;
-  font-size: 13px;
-  font-weight: 500;
+  align-items: center;
+  gap: 8px;
+  -webkit-app-region: no-drag;
+}
 
-  flex-grow: 1;
-  min-width: 0;
+.mini-toggle-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(47, 52, 58, 0.22);
+  background: rgba(44, 49, 56, 0.09);
+  color: #2f343a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.mini-toggle-btn:hover {
+  background: rgba(37, 41, 46, 0.16);
+}
+
+.mini-toggle-btn.muted {
+  background: rgba(37, 41, 46, 0.55);
+  border-color: rgba(37, 41, 46, 0.78);
+  color: rgba(233, 238, 243, 0.9);
+}
+
+.mini-toggle-btn.muted::after {
+  content: "";
+  position: absolute;
+  width: 2px;
+  height: 130%;
+  top: -15%;
+  left: 50%;
+  background: rgba(240, 96, 96, 0.95);
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
+}
+
+.mini-toggle-icon-salawat {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.mini-copy {
+  margin-top: 2px;
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+.mini-title {
+  margin: 0;
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: 0.2px;
+  color: #2d3131;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.mini-subtitle {
+  margin: 10px 0 4px;
+  font-size: 15px;
+  color: rgba(45, 49, 49, 0.9);
+  font-weight: 500;
 }
 
 .mini-count {
-  opacity: 0.9;
+  margin: 0;
+  font-size: 13px;
+  color: rgba(45, 49, 49, 0.7);
+}
+
+.mini-cta {
+  width: 100%;
+  border: none;
+  border-radius: 12px;
+  background: #25282d;
+  color: #f4f2ed;
+  padding: 11px 14px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
+  -webkit-app-region: no-drag;
+}
+
+.mini-cta:hover {
+  background: #1f2226;
+  transform: translateY(-1px);
+}
+
+.mini-cta:active {
+  transform: translateY(0);
 }
 
 /* ---------------------------

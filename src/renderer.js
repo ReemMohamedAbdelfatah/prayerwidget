@@ -14,8 +14,13 @@ const salawatAudio = new Audio("./SalehSalatAlaNabie.MP3");
 salawatAudio.volume = 1.0;
 
 const AUDIO_PREFS_KEY = "audio-preferences";
+const SALAWAT_INTERVAL_OPTIONS = [15, 30, 60];
+const DEFAULT_SALAWAT_INTERVAL_MINUTES = 30;
 let isAthanMuted = false;
 let isSalawatMuted = false;
+let salawatIntervalMinutes = DEFAULT_SALAWAT_INTERVAL_MINUTES;
+let salawatReminderTimerId = null;
+let audioPrefsSyncBound = false;
 
 // Storage key for marked prayers
 const STORAGE_KEY = "marked-prayers";
@@ -103,6 +108,7 @@ if (isMini) {
 async function initMain() {
   window.logger.info("Main window initialized");
   loadAudioPreferences();
+  setupAudioPreferencesSync();
 
   const loc = await getInternetLocation();
   window.logger.info(
@@ -155,6 +161,8 @@ async function initMain() {
     .getElementById("btn-open-mini")
     ?.addEventListener("click", () => window.electronAPI.toggleMini());
 
+  initSalawatSettingsUI();
+  startSalawatReminderScheduler();
   syncAudioToggleUI();
 
   // Setup bottom navigation tabs
@@ -206,6 +214,7 @@ function setupPageNav() {
 function loadAudioPreferences() {
   const raw = localStorage.getItem(AUDIO_PREFS_KEY);
   if (!raw) {
+    salawatIntervalMinutes = DEFAULT_SALAWAT_INTERVAL_MINUTES;
     applyAudioMuteState();
     return;
   }
@@ -214,9 +223,13 @@ function loadAudioPreferences() {
     const prefs = JSON.parse(raw);
     isAthanMuted = Boolean(prefs.athanMuted);
     isSalawatMuted = Boolean(prefs.salawatMuted);
+    salawatIntervalMinutes = normalizeSalawatInterval(
+      prefs.salawatIntervalMinutes,
+    );
   } catch {
     isAthanMuted = false;
     isSalawatMuted = false;
+    salawatIntervalMinutes = DEFAULT_SALAWAT_INTERVAL_MINUTES;
   }
 
   applyAudioMuteState();
@@ -228,6 +241,7 @@ function saveAudioPreferences() {
     JSON.stringify({
       athanMuted: isAthanMuted,
       salawatMuted: isSalawatMuted,
+      salawatIntervalMinutes,
     }),
   );
 }
@@ -247,8 +261,79 @@ function setAthanMuted(nextMuted) {
 function setSalawatMuted(nextMuted) {
   isSalawatMuted = Boolean(nextMuted);
   applyAudioMuteState();
+  if (!isSalawatMuted) startSalawatReminderScheduler();
   saveAudioPreferences();
   syncAudioToggleUI();
+}
+
+function normalizeSalawatInterval(value) {
+  const parsed = Number(value);
+  if (SALAWAT_INTERVAL_OPTIONS.includes(parsed)) return parsed;
+  return DEFAULT_SALAWAT_INTERVAL_MINUTES;
+}
+
+function playSalawatReminder() {
+  if (isSalawatMuted) return;
+  salawatAudio.currentTime = 0;
+  salawatAudio.play().catch((err) => {
+    window.logger.warn("Unable to play salawat reminder:", err?.message || err);
+  });
+}
+
+function startSalawatReminderScheduler() {
+  if (salawatReminderTimerId) {
+    clearInterval(salawatReminderTimerId);
+    salawatReminderTimerId = null;
+  }
+
+  const intervalMs = salawatIntervalMinutes * 60 * 1000;
+  salawatReminderTimerId = setInterval(playSalawatReminder, intervalMs);
+}
+
+function setSalawatIntervalMinutes(nextMinutes) {
+  salawatIntervalMinutes = normalizeSalawatInterval(nextMinutes);
+  syncSalawatSettingsUI();
+
+  saveAudioPreferences();
+  startSalawatReminderScheduler();
+}
+
+function initSalawatSettingsUI() {
+  const select = document.getElementById("salawat-interval-select");
+  if (!select) return;
+
+  syncSalawatSettingsUI();
+
+  if (select.dataset.bound === "1") return;
+  select.dataset.bound = "1";
+  select.addEventListener("change", () => {
+    setSalawatIntervalMinutes(select.value);
+  });
+}
+
+function syncSalawatSettingsUI() {
+  const select = document.getElementById("salawat-interval-select");
+  if (!select) return;
+
+  if (select.value !== String(salawatIntervalMinutes)) {
+    select.value = String(salawatIntervalMinutes);
+  }
+}
+
+function setupAudioPreferencesSync() {
+  if (audioPrefsSyncBound) return;
+  audioPrefsSyncBound = true;
+
+  window.addEventListener("storage", (event) => {
+    if (event.key !== AUDIO_PREFS_KEY) return;
+
+    loadAudioPreferences();
+    syncAudioToggleUI();
+    syncSalawatSettingsUI();
+
+    // Run one scheduler in the main renderer to avoid duplicate reminders.
+    if (!isMini) startSalawatReminderScheduler();
+  });
 }
 
 function syncAudioToggleUI() {
@@ -707,6 +792,8 @@ function startPupilFollow() {
 
 async function initMini() {
   window.logger.info("Mini window initialized");
+  loadAudioPreferences();
+  setupAudioPreferencesSync();
 
   const loc = await getInternetLocation();
   const method = guessCalculationMethod(loc.countryCode);
@@ -1122,6 +1209,15 @@ function updateProgress() {
   const markedPrayers = getMarkedPrayers();
   const totalPrayers = 5; // Fajr, Dhuhr, Asr, Maghrib, Isha
   const percentage = Math.round((markedPrayers.length / totalPrayers) * 100);
+
+  const progressRingFill = document.getElementById("progress-ring-fill");
+  if (progressRingFill) {
+    const radius = Number(progressRingFill.getAttribute("r")) || 162;
+    const circumference = 2 * Math.PI * radius;
+    const offset = circumference * (1 - percentage / 100);
+    progressRingFill.style.strokeDasharray = `${circumference}`;
+    progressRingFill.style.strokeDashoffset = `${offset}`;
+  }
 
   // Update progress bar
   const progressFill = document.getElementById("progress-fill");

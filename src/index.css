@@ -1767,6 +1767,45 @@ object.mascot-head {
   font-weight: 500;
 }
 
+.settings-select {
+  min-width: 170px;
+  padding: 8px 34px 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background-color: rgba(22, 30, 45, 0.72);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M6 9l6 6 6-6' stroke='rgba(255,255,255,0.9)' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 14px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+  color-scheme: dark;
+}
+
+.settings-select:hover {
+  border-color: rgba(74, 144, 226, 0.48);
+  background-color: rgba(26, 36, 55, 0.78);
+}
+
+.settings-select:focus {
+  outline: none;
+  border-color: rgba(74, 144, 226, 0.8);
+  box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.25);
+}
+
+.settings-select option {
+  background: #1b2435;
+  color: #ffffff;
+}
+
 .settings-plan-badge {
   background: rgba(74, 144, 226, 0.2);
   color: #4a90e2;

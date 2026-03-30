@@ -432,12 +432,18 @@ function setupAudioPreferencesSync() {
   window.addEventListener("storage", (event) => {
     if (event.key !== AUDIO_PREFS_KEY) return;
 
+    // Store previous interval to detect if it changed
+    const previousInterval = salawatIntervalMinutes;
+
     loadAudioPreferences();
     syncAudioToggleUI();
     syncSalawatSettingsUI();
 
-    // Run one scheduler in the main renderer to avoid duplicate reminders.
-    if (!isMini) startSalawatReminderScheduler();
+    // Only restart scheduler if the interval itself changed
+    // Don't restart for mute/unmute changes to avoid resetting countdown
+    if (previousInterval !== salawatIntervalMinutes && !isMini) {
+      startSalawatReminderScheduler();
+    }
   });
 }
 

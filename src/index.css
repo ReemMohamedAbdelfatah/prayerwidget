@@ -40,6 +40,12 @@ body.mini-mode {
   padding: 20px;
   overflow-y: auto;
   background: linear-gradient(180deg, #1a2332 0%, #2d3e52 100%);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.app-container::-webkit-scrollbar {
+  display: none;
 }
 
 /* ---------------------------
@@ -1342,6 +1348,77 @@ object.mascot-head {
   margin-bottom: 16px;
 }
 
+.progress-month-title-centered {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.88);
+  margin-bottom: 6px;
+}
+
+.progress-days-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.progress-days-spacer {
+  width: 76px;
+  flex-shrink: 0;
+}
+
+.progress-days-grid {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.progress-days-grid.monthly {
+  gap: 4px;
+}
+
+.progress-days-grid.yearly {
+  gap: 1px;
+}
+
+.progress-months-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.progress-month-label {
+  width: 6px;
+  text-align: center;
+  font-size: 8px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.72);
+  letter-spacing: 0.1px;
+  white-space: nowrap;
+  overflow: visible;
+}
+
+.progress-day-label {
+  width: 16px;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+  letter-spacing: 0.1px;
+}
+
+.progress-day-label.monthly {
+  width: 18px;
+  font-size: 8px;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.progress-day-label.yearly {
+  width: 6px;
+  font-size: 7px;
+  color: rgba(255, 255, 255, 0.56);
+}
+
 .progress-prayer-name {
   font-size: 13px;
   font-weight: 500;
@@ -1353,6 +1430,195 @@ object.mascot-head {
   display: flex;
   flex-wrap: wrap;
   gap: 3px;
+}
+
+.progress-prayers-grid.weekly .progress-prayer-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.progress-prayers-grid.weekly .progress-prayer-name {
+  width: 76px;
+  margin-bottom: 0;
+}
+
+.progress-prayers-grid.weekly .progress-squares {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.progress-prayers-grid.weekly .progress-square {
+  width: 16px;
+  height: 16px;
+}
+
+.progress-prayers-grid.monthly {
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.progress-prayers-grid.monthly::-webkit-scrollbar {
+  display: none;
+}
+
+.progress-prayers-grid.monthly .progress-prayer-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.progress-prayers-grid.monthly .progress-prayer-name {
+  width: 76px;
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+.progress-prayers-grid.monthly .progress-squares {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.progress-prayers-grid.monthly .progress-square {
+  width: 18px;
+  height: 18px;
+}
+
+.progress-prayers-grid.yearly {
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.progress-prayers-grid.yearly::-webkit-scrollbar {
+  display: none;
+}
+
+.progress-calendar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.progress-cal-nav-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.progress-cal-nav-btn:hover:not(:disabled) {
+  background: rgba(245, 166, 35, 0.22);
+  border-color: rgba(245, 166, 35, 0.6);
+}
+
+.progress-cal-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.progress-calendar-current-month {
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.9);
+  min-width: 150px;
+  text-align: center;
+}
+
+.progress-calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.progress-cal-weekday {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.progress-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.progress-cal-day {
+  min-height: 38px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.progress-cal-day.none {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.progress-cal-day.partial {
+  background: linear-gradient(
+    180deg,
+    rgba(91, 138, 245, 0.2) 0%,
+    rgba(91, 138, 245, 0.1) 100%
+  );
+  border-color: rgba(91, 138, 245, 0.35);
+}
+
+.progress-cal-day.full {
+  background: linear-gradient(
+    180deg,
+    rgba(91, 138, 245, 0.35) 0%,
+    rgba(245, 166, 35, 0.22) 100%
+  );
+  border-color: rgba(245, 166, 35, 0.55);
+}
+
+.progress-cal-day.empty {
+  background: transparent;
+  border: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+.progress-cal-date {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.progress-cal-meta {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.progress-prayers-grid.yearly .progress-prayer-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.progress-prayers-grid.yearly .progress-prayer-name {
+  width: 76px;
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+.progress-prayers-grid.yearly .progress-squares {
+  flex-wrap: nowrap;
+  gap: 1px;
 }
 
 .progress-square {

@@ -47,6 +47,8 @@ const SUNNAH_STORAGE_KEY = "marked-sunnah";
 const HISTORY_KEY = "prayer-history";
 const PRAYER_NAMES = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
 let currentProgressView = "monthly";
+let yearlyCalendarMonth = new Date().getMonth();
+let progressSwipeBound = false;
 
 const SUNNAH_DATA = {
   Fajr: [
@@ -615,7 +617,45 @@ function initProgressPage() {
     });
   });
 
+  bindProgressSwipeNavigation();
   renderProgressPage(currentProgressView);
+}
+
+function bindProgressSwipeNavigation() {
+  if (progressSwipeBound) return;
+
+  const grid = document.getElementById("progress-prayers-grid");
+  if (!grid) return;
+
+  progressSwipeBound = true;
+  let touchStartX = 0;
+
+  grid.addEventListener(
+    "touchstart",
+    (event) => {
+      if (currentProgressView !== "yearly") return;
+      touchStartX = event.changedTouches?.[0]?.clientX || 0;
+    },
+    { passive: true },
+  );
+
+  grid.addEventListener(
+    "touchend",
+    (event) => {
+      if (currentProgressView !== "yearly") return;
+
+      const touchEndX = event.changedTouches?.[0]?.clientX || 0;
+      const deltaX = touchEndX - touchStartX;
+      if (Math.abs(deltaX) < 40) return;
+
+      if (deltaX < 0)
+        yearlyCalendarMonth = Math.min(11, yearlyCalendarMonth + 1);
+      else yearlyCalendarMonth = Math.max(0, yearlyCalendarMonth - 1);
+
+      renderProgressPage("yearly");
+    },
+    { passive: true },
+  );
 }
 
 function getDateKey(date = new Date()) {
@@ -660,14 +700,27 @@ function renderProgressPage(view = "monthly") {
 
   const daysBack = view === "weekly" ? 7 : view === "yearly" ? 365 : 30;
   const history = getPrayerHistory();
+  const isWeeklyView = view === "weekly";
+  const isMonthlyView = view === "monthly";
+  const isYearlyView = view === "yearly";
 
   if (page) page.classList.toggle("progress-yearly", view === "yearly");
+  grid.classList.toggle("weekly", isWeeklyView);
+  grid.classList.toggle("monthly", isMonthlyView);
+  grid.classList.toggle("yearly", isYearlyView);
 
   monthName.textContent =
     view === "weekly"
       ? "Last 7 days"
       : view === "yearly"
-        ? "Last 365 days"
+        ? new Date(
+            new Date().getFullYear(),
+            yearlyCalendarMonth,
+            1,
+          ).toLocaleDateString("en-US", {
+            month: "long",
+            year: "numeric",
+          })
         : new Date().toLocaleDateString("en-US", {
             month: "long",
             year: "numeric",
@@ -677,6 +730,10 @@ function renderProgressPage(view = "monthly") {
   const completeDays = computeCompleteDays(history, daysBack);
   const currentStreak = computeCurrentStreak(history);
   const bestStreak = computeBestStreak(history);
+  const currentMonthTitle = new Date().toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  });
 
   analyticsEl.innerHTML = `
     <div class="analytics-grid">
@@ -699,7 +756,127 @@ function renderProgressPage(view = "monthly") {
     </div>
   `;
 
-  grid.innerHTML = PRAYER_NAMES.map((prayer) => {
+  if (isYearlyView) {
+    const year = new Date().getFullYear();
+    const monthStart = new Date(year, yearlyCalendarMonth, 1);
+    const monthEnd = new Date(year, yearlyCalendarMonth + 1, 0);
+    const leadingEmpty = monthStart.getDay();
+    const daysInMonth = monthEnd.getDate();
+    const weekdayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    const cells = [];
+    for (let i = 0; i < leadingEmpty; i++) {
+      cells.push(
+        '<div class="progress-cal-day empty" aria-hidden="true"></div>',
+      );
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const date = new Date(year, yearlyCalendarMonth, day);
+      const key = getDateKey(date);
+      const prayedCount = new Set(history[key] || []).size;
+      const stateClass =
+        prayedCount === PRAYER_NAMES.length
+          ? "full"
+          : prayedCount > 0
+            ? "partial"
+            : "none";
+
+      cells.push(`
+        <div class="progress-cal-day ${stateClass}" title="${date.toLocaleDateString(
+          "en-US",
+          {
+            weekday: "long",
+            month: "long",
+            day: "numeric",
+          },
+        )} - ${prayedCount}/${PRAYER_NAMES.length} prayers">
+          <span class="progress-cal-date">${day}</span>
+          <span class="progress-cal-meta">${prayedCount}/${PRAYER_NAMES.length}</span>
+        </div>
+      `);
+    }
+
+    grid.innerHTML = `
+      <div class="progress-calendar-nav">
+        <button
+          class="progress-cal-nav-btn"
+          id="progress-cal-prev-month"
+          type="button"
+          aria-label="Previous month"
+          ${yearlyCalendarMonth === 0 ? "disabled" : ""}
+        >
+          &#x2039;
+        </button>
+        <div class="progress-calendar-current-month">
+          ${monthStart.toLocaleDateString("en-US", {
+            month: "long",
+            year: "numeric",
+          })}
+        </div>
+        <button
+          class="progress-cal-nav-btn"
+          id="progress-cal-next-month"
+          type="button"
+          aria-label="Next month"
+          ${yearlyCalendarMonth === 11 ? "disabled" : ""}
+        >
+          &#x203A;
+        </button>
+      </div>
+      <div class="progress-calendar-weekdays">
+        ${weekdayLabels
+          .map((label) => `<span class="progress-cal-weekday">${label}</span>`)
+          .join("")}
+      </div>
+      <div class="progress-calendar-grid">
+        ${cells.join("")}
+      </div>
+    `;
+
+    const prevMonthBtn = document.getElementById("progress-cal-prev-month");
+    const nextMonthBtn = document.getElementById("progress-cal-next-month");
+
+    prevMonthBtn?.addEventListener("click", () => {
+      yearlyCalendarMonth = Math.max(0, yearlyCalendarMonth - 1);
+      renderProgressPage("yearly");
+    });
+
+    nextMonthBtn?.addEventListener("click", () => {
+      yearlyCalendarMonth = Math.min(11, yearlyCalendarMonth + 1);
+      renderProgressPage("yearly");
+    });
+
+    return;
+  }
+
+  const headerMarkup =
+    isWeeklyView || isMonthlyView
+      ? `
+      ${isMonthlyView ? `<div class="progress-month-title-centered">${currentMonthTitle}</div>` : ""}
+      <div class="progress-days-header" aria-hidden="true">
+        <div class="progress-days-spacer"></div>
+        <div class="progress-days-grid${isMonthlyView ? " monthly" : ""}">
+          ${Array.from({ length: daysBack }, (_, idx) => {
+            const d = new Date();
+            d.setHours(0, 0, 0, 0);
+            d.setDate(d.getDate() - (daysBack - 1 - idx));
+            const shortDay = d.toLocaleDateString("en-US", {
+              weekday: "short",
+            });
+            const fullDate = d.toLocaleDateString("en-US", {
+              weekday: "long",
+              month: "short",
+              day: "numeric",
+            });
+            return `<span class="progress-day-label${isMonthlyView ? " monthly" : ""}" title="${fullDate}">${shortDay}</span>`;
+          }).join("")}
+        </div>
+      </div>
+    `
+      : "";
+
+  const prayerRows = PRAYER_NAMES.map((prayer) => {
     const squares = [];
     for (let i = daysBack - 1; i >= 0; i--) {
       const key = getDateKeyDaysAgo(i);
@@ -716,6 +893,8 @@ function renderProgressPage(view = "monthly") {
       </div>
     `;
   }).join("");
+
+  grid.innerHTML = `${headerMarkup}${prayerRows}`;
 }
 
 function computeAverageCompletion(history, daysBack) {

@@ -902,6 +902,7 @@ object.mascot-head {
    PROGRESS PAGE
 ---------------------------- */
 .page-progress {
+  --progress-section-gap: 32px;
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -912,7 +913,7 @@ object.mascot-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
+  margin-bottom: var(--progress-section-gap);
 }
 
 .progress-page-title {
@@ -954,7 +955,11 @@ object.mascot-head {
 }
 
 .progress-analytics {
-  margin-bottom: 18px;
+  margin-bottom: var(--progress-section-gap);
+}
+
+.page-progress .progress-prayers-grid {
+  margin-bottom: var(--progress-section-gap);
 }
 
 .analytics-grid {
@@ -1435,7 +1440,7 @@ object.mascot-head {
 .progress-prayers-grid.weekly .progress-prayer-row {
   display: flex;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .progress-prayers-grid.weekly .progress-prayer-name {
@@ -1445,7 +1450,7 @@ object.mascot-head {
 
 .progress-prayers-grid.weekly .progress-squares {
   flex-wrap: nowrap;
-  gap: 6px;
+  gap: 4px;
 }
 
 .progress-prayers-grid.weekly .progress-square {
@@ -1467,7 +1472,7 @@ object.mascot-head {
 .progress-prayers-grid.monthly .progress-prayer-row {
   display: flex;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .progress-prayers-grid.monthly .progress-prayer-name {
@@ -1607,7 +1612,7 @@ object.mascot-head {
 .progress-prayers-grid.yearly .progress-prayer-row {
   display: flex;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
 }
 
 .progress-prayers-grid.yearly .progress-prayer-name {
@@ -1618,7 +1623,7 @@ object.mascot-head {
 
 .progress-prayers-grid.yearly .progress-squares {
   flex-wrap: nowrap;
-  gap: 1px;
+  gap: 4px;
 }
 
 .progress-square {
@@ -1648,8 +1653,12 @@ object.mascot-head {
 .progress-legend {
   display: flex;
   gap: 16px;
-  margin-top: 20px;
+  margin-top: 0;
+  margin-bottom: var(--progress-section-gap);
   justify-content: center;
+  position: sticky;
+  bottom: 84px;
+  z-index: 7;
 }
 
 .legend-item {
@@ -1690,6 +1699,7 @@ object.mascot-head {
   border: 1px solid rgba(255, 255, 255, 0.1);
   position: sticky;
   bottom: 0;
+  z-index: 8;
 }
 
 .nav-btn {

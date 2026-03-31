@@ -126,8 +126,33 @@ if (isMini) {
   initMain();
 }
 
+function syncGuestAccountDefaults() {
+  const userNameEl = document.getElementById("user-name");
+  const settingsUserEl = document.getElementById("settings-user-email");
+  const accountActionBtn = document.getElementById("btn-sign-out");
+
+  const nameValue = userNameEl?.textContent?.trim();
+  if (!nameValue || nameValue.toLowerCase() === "ahmad") {
+    if (userNameEl) userNameEl.textContent = "Guest";
+  }
+
+  const settingsValue = settingsUserEl?.textContent?.trim();
+  if (!settingsValue) {
+    if (settingsUserEl) settingsUserEl.textContent = "Guest";
+  }
+
+  const isGuest =
+    (userNameEl?.textContent?.trim() || "").toLowerCase() === "guest" ||
+    (settingsUserEl?.textContent?.trim() || "").toLowerCase() === "guest";
+
+  if (accountActionBtn) {
+    accountActionBtn.textContent = isGuest ? "Sign up / Sign In" : "Sign Out";
+  }
+}
+
 async function initMain() {
   window.logger.info("Main window initialized");
+  syncGuestAccountDefaults();
   loadAudioPreferences();
   setupAudioPreferencesSync();
 

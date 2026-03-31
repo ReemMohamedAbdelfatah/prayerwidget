@@ -166,6 +166,17 @@ function toggleMini() {
   }
 }
 
+function showMini() {
+  if (!miniWindow) {
+    createMiniWindow();
+    return;
+  }
+
+  if (!miniWindow.isVisible()) {
+    miniWindow.show();
+  }
+}
+
 // ------------------ IPC LOGGING ------------------
 ipcMain.on("log-info", (e, msg, ...args) =>
   logger.info("[Renderer]", msg, ...args),
@@ -180,6 +191,11 @@ ipcMain.on("log-error", (e, msg, ...args) =>
 // ------------------ IPC WINDOW HANDLERS ------------------
 ipcMain.handle("toggle-mini", () => {
   toggleMini();
+  return true;
+});
+
+ipcMain.handle("show-mini", () => {
+  showMini();
   return true;
 });
 

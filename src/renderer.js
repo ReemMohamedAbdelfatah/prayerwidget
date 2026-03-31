@@ -21,6 +21,9 @@ salawatAudio.addEventListener("ended", () => {
 });
 
 const AUDIO_PREFS_KEY = "audio-preferences";
+const SALAWAT_STATE_KEY = "salawat-reminder-state";
+const SALAWAT_NEXT_TIME_KEY = "salawat-next-time";
+const SALAWAT_STATE_MAX_AGE_MS = 5 * 60 * 1000;
 const SALAWAT_INTERVAL_OPTIONS = [15, 30, 60];
 const DEFAULT_SALAWAT_INTERVAL_MINUTES = 30;
 const SALAWAT_TEXT = "اللهم صلي وسلم على نبينا محمد";
@@ -36,8 +39,10 @@ let isSalawatMuted = false;
 let salawatIntervalMinutes = DEFAULT_SALAWAT_INTERVAL_MINUTES;
 let salawatReminderTimerId = null;
 let salawatCountdownTimerId = null;
+let salawatProgressTimerId = null;
 let nextSalawatTime = null;
 let audioPrefsSyncBound = false;
+let salawatStateSyncBound = false;
 let azkarRotationTimerId = null;
 let isSalawatPlaying = false;
 
@@ -152,6 +157,8 @@ function syncGuestAccountDefaults() {
 
 async function initMain() {
   window.logger.info("Main window initialized");
+  // Reset transient cross-window salawat state on app startup.
+  persistSalawatState(false);
   syncGuestAccountDefaults();
   loadAudioPreferences();
   setupAudioPreferencesSync();
@@ -209,6 +216,7 @@ async function initMain() {
 
   initSalawatSettingsUI();
   startSalawatReminderScheduler();
+  startSalawatProgressSyncTimer();
   syncAudioToggleUI();
 
   // Setup bottom navigation tabs
@@ -307,9 +315,10 @@ function setAthanMuted(nextMuted) {
 function setSalawatMuted(nextMuted) {
   isSalawatMuted = Boolean(nextMuted);
   applyAudioMuteState();
-  if (!isSalawatMuted) startSalawatReminderScheduler();
+  if (!isSalawatMuted && !isMini) startSalawatReminderScheduler();
   saveAudioPreferences();
   syncAudioToggleUI();
+  startSalawatProgressSyncTimer();
 }
 
 function normalizeSalawatInterval(value) {
@@ -325,11 +334,13 @@ function playSalawatReminder() {
   salawatAudio.currentTime = 0;
 
   // Show mini overlay if not already visible
-  window.electronAPI.toggleMini().catch(() => {});
+  window.electronAPI.showMini?.().catch(() => {});
 
   // Stop azkar rotation and display salawat text
   stopAzkarRotation();
   displaySalawatText();
+  syncSalawatProgressIndicator(100);
+  persistSalawatState(true);
 
   // Play audio and resume azkar when finished
   salawatAudio.play().catch((err) => {
@@ -352,22 +363,29 @@ function startSalawatReminderScheduler() {
 
   // Set next salawat time (now + interval)
   nextSalawatTime = new Date(Date.now() + salawatIntervalMinutes * 60 * 1000);
+  persistNextSalawatTime(nextSalawatTime);
 
-  // Start countdown timer (checks every 100ms for accuracy)
+  // Start countdown timer and ring progress updates.
   salawatCountdownTimerId = setInterval(() => {
     if (!nextSalawatTime) return;
 
     const diff = nextSalawatTime - new Date();
+    const total = salawatIntervalMinutes * 60 * 1000;
+    const elapsed = Math.min(total, Math.max(0, total - diff));
+    const progressPercent = (elapsed / total) * 100;
+    syncSalawatProgressIndicator(progressPercent);
 
-    // Play salawat when time arrives (within 100ms window)
-    if (diff <= 0 && diff > -100) {
+    // Trigger once when the target is reached; then schedule the next cycle.
+    if (diff <= 0) {
       playSalawatReminder();
+
       // Reset for next interval
       nextSalawatTime = new Date(
         Date.now() + salawatIntervalMinutes * 60 * 1000,
       );
+      persistNextSalawatTime(nextSalawatTime);
     }
-  }, 100);
+  }, 250);
 }
 
 function setSalawatIntervalMinutes(nextMinutes) {
@@ -375,7 +393,8 @@ function setSalawatIntervalMinutes(nextMinutes) {
   syncSalawatSettingsUI();
 
   saveAudioPreferences();
-  startSalawatReminderScheduler();
+  if (!isMini) startSalawatReminderScheduler();
+  if (isMini) startSalawatProgressSyncTimer();
 }
 
 function getSalawatRemainingTime() {
@@ -420,10 +439,13 @@ function displaySalawatText() {
 
 function resumeAzkarAfterSalawat() {
   isSalawatPlaying = false;
+  persistSalawatState(false);
   startAzkarRotation();
 }
 
 function startAzkarRotation() {
+  if (isSalawatPlaying) return;
+
   if (azkarRotationTimerId) {
     clearInterval(azkarRotationTimerId);
     azkarRotationTimerId = null;
@@ -441,6 +463,142 @@ function stopAzkarRotation() {
     clearInterval(azkarRotationTimerId);
     azkarRotationTimerId = null;
   }
+}
+
+function persistNextSalawatTime(nextTime) {
+  const nextAt =
+    nextTime instanceof Date ? nextTime.getTime() : Number(nextTime);
+  if (!Number.isFinite(nextAt)) return;
+
+  try {
+    localStorage.setItem(
+      SALAWAT_NEXT_TIME_KEY,
+      JSON.stringify({
+        nextAt,
+        intervalMinutes: salawatIntervalMinutes,
+        updatedAt: Date.now(),
+      }),
+    );
+  } catch {
+    // no-op
+  }
+}
+
+function readNextSalawatTimeState() {
+  try {
+    const raw = localStorage.getItem(SALAWAT_NEXT_TIME_KEY);
+    if (!raw) return { nextAt: null, intervalMinutes: salawatIntervalMinutes };
+
+    const parsed = JSON.parse(raw);
+    const nextAt = Number(parsed?.nextAt);
+    const intervalMinutes = normalizeSalawatInterval(parsed?.intervalMinutes);
+
+    return {
+      nextAt: Number.isFinite(nextAt) ? nextAt : null,
+      intervalMinutes,
+    };
+  } catch {
+    return { nextAt: null, intervalMinutes: salawatIntervalMinutes };
+  }
+}
+
+function syncSalawatProgressIndicator(progressPercent) {
+  const safeProgress = Math.max(0, Math.min(100, Number(progressPercent) || 0));
+
+  [
+    document.getElementById("btn-toggle-salawat"),
+    document.getElementById("btn-mini-toggle-salawat"),
+  ].forEach((btn) => {
+    if (!btn) return;
+    btn.style.setProperty("--salawat-progress", safeProgress.toFixed(2));
+  });
+}
+
+function startSalawatProgressSyncTimer() {
+  if (salawatProgressTimerId) {
+    clearInterval(salawatProgressTimerId);
+    salawatProgressTimerId = null;
+  }
+
+  // Main window computes progress from its own scheduler.
+  if (!isMini) return;
+
+  const updateProgress = () => {
+    const { nextAt, intervalMinutes } = readNextSalawatTimeState();
+    if (!nextAt) {
+      syncSalawatProgressIndicator(0);
+      return;
+    }
+
+    const total = intervalMinutes * 60 * 1000;
+    const remaining = nextAt - Date.now();
+    const elapsed = Math.min(total, Math.max(0, total - remaining));
+    const progressPercent = (elapsed / total) * 100;
+    syncSalawatProgressIndicator(progressPercent);
+  };
+
+  updateProgress();
+  salawatProgressTimerId = setInterval(updateProgress, 300);
+}
+
+function persistSalawatState(active) {
+  try {
+    localStorage.setItem(
+      SALAWAT_STATE_KEY,
+      JSON.stringify({ active: Boolean(active), updatedAt: Date.now() }),
+    );
+  } catch {
+    // no-op
+  }
+}
+
+function readSalawatState() {
+  try {
+    const raw = localStorage.getItem(SALAWAT_STATE_KEY);
+    if (!raw) return { active: false };
+    const parsed = JSON.parse(raw);
+    const active = Boolean(parsed?.active);
+    const updatedAt = Number(parsed?.updatedAt);
+    const isFresh =
+      Number.isFinite(updatedAt) &&
+      Date.now() - updatedAt <= SALAWAT_STATE_MAX_AGE_MS;
+
+    if (active && !isFresh) {
+      persistSalawatState(false);
+      return { active: false };
+    }
+
+    return { active };
+  } catch {
+    return { active: false };
+  }
+}
+
+function applySalawatState(active) {
+  isSalawatPlaying = Boolean(active);
+  if (isSalawatPlaying) {
+    stopAzkarRotation();
+    displaySalawatText();
+    return;
+  }
+  startAzkarRotation();
+}
+
+function setupSalawatStateSync() {
+  if (salawatStateSyncBound) return;
+  salawatStateSyncBound = true;
+
+  window.addEventListener("storage", (event) => {
+    if (event.key === SALAWAT_STATE_KEY) {
+      const { active } = readSalawatState();
+      applySalawatState(active);
+      return;
+    }
+
+    if (event.key === SALAWAT_NEXT_TIME_KEY && isMini) {
+      startSalawatProgressSyncTimer();
+    }
+  });
 }
 
 function syncSalawatSettingsUI() {
@@ -470,6 +628,10 @@ function setupAudioPreferencesSync() {
     // Don't restart for mute/unmute changes to avoid resetting countdown
     if (previousInterval !== salawatIntervalMinutes && !isMini) {
       startSalawatReminderScheduler();
+    }
+
+    if (isMini) {
+      startSalawatProgressSyncTimer();
     }
   });
 }
@@ -1109,6 +1271,7 @@ async function initMini() {
   window.logger.info("Mini window initialized");
   loadAudioPreferences();
   setupAudioPreferencesSync();
+  setupSalawatStateSync();
 
   const loc = await getInternetLocation();
   const method = guessCalculationMethod(loc.countryCode);
@@ -1123,7 +1286,6 @@ async function initMini() {
   if (miniTitleEl) miniTitleEl.textContent = `${nextPrayer} After`;
 
   startCountdown(document.getElementById("mini-count"), nextPrayerTime);
-  startSalawatReminderScheduler();
 
   document
     .getElementById("btn-open-main")
@@ -1145,7 +1307,9 @@ async function initMini() {
     ?.addEventListener("click", () => setSalawatMuted(!isSalawatMuted));
 
   syncAudioToggleUI();
-  startAzkarRotation();
+  const { active } = readSalawatState();
+  applySalawatState(active);
+  startSalawatProgressSyncTimer();
 }
 
 function updateDates() {

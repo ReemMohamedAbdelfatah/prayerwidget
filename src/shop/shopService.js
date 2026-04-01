@@ -1,5 +1,9 @@
 const SHOP_KEY = "mascot-shop-state";
 const REWARD_KEY = "mascot-shop-reward";
+const PRAYER_POINTS = 10;
+const SUNNAH_POINTS = 3;
+const FULL_DAY_BONUS = 20;
+const TOTAL_DAILY_PRAYERS = 5;
 
 const CATALOG = [
   {
@@ -141,36 +145,115 @@ export function equipItem(itemId) {
   return { ok: true, state };
 }
 
-export function awardCoinsForProgress(dateKey, prayerCount) {
+export function awardCoinsForProgress(dateKey, prayerCount, sunnahCount = 0) {
   try {
     const rewardState = JSON.parse(localStorage.getItem(REWARD_KEY) || "{}");
     const lastDate = rewardState.date;
-    const lastCount = Number.isFinite(rewardState.count)
-      ? rewardState.count
+    const lastPrayerCount = Number.isFinite(rewardState.prayerCount)
+      ? rewardState.prayerCount
+      : Number.isFinite(rewardState.count)
+        ? rewardState.count
+        : 0;
+    const lastSunnahCount = Number.isFinite(rewardState.sunnahCount)
+      ? rewardState.sunnahCount
       : 0;
+    const hadFullDayBonus = Boolean(rewardState.fullDayBonusAwarded);
 
     const state = readState();
+    const safePrayerCount = Math.max(0, Number(prayerCount) || 0);
+    const safeSunnahCount = Math.max(0, Number(sunnahCount) || 0);
+
+    let walletDelta = 0;
+    let nextPrayerCount = lastPrayerCount;
+    let nextSunnahCount = lastSunnahCount;
+    let fullDayBonusAwarded = hadFullDayBonus;
 
     if (lastDate !== dateKey) {
-      localStorage.setItem(
-        REWARD_KEY,
-        JSON.stringify({ date: dateKey, count: prayerCount }),
-      );
-      return state;
+      walletDelta += safePrayerCount * PRAYER_POINTS;
+      walletDelta += safeSunnahCount * SUNNAH_POINTS;
+      if (safePrayerCount >= TOTAL_DAILY_PRAYERS) {
+        walletDelta += FULL_DAY_BONUS;
+        fullDayBonusAwarded = true;
+      } else {
+        fullDayBonusAwarded = false;
+      }
+      nextPrayerCount = safePrayerCount;
+      nextSunnahCount = safeSunnahCount;
+    } else {
+      // Use signed deltas so unchecking also subtracts previously earned coins.
+      walletDelta += (safePrayerCount - lastPrayerCount) * PRAYER_POINTS;
+      walletDelta += (safeSunnahCount - lastSunnahCount) * SUNNAH_POINTS;
+      nextPrayerCount = safePrayerCount;
+      nextSunnahCount = safeSunnahCount;
+
+      if (!fullDayBonusAwarded && safePrayerCount >= TOTAL_DAILY_PRAYERS) {
+        walletDelta += FULL_DAY_BONUS;
+        fullDayBonusAwarded = true;
+      } else if (fullDayBonusAwarded && safePrayerCount < TOTAL_DAILY_PRAYERS) {
+        walletDelta -= FULL_DAY_BONUS;
+        fullDayBonusAwarded = false;
+      }
     }
 
-    if (prayerCount > lastCount) {
-      const delta = prayerCount - lastCount;
-      state.wallet += delta * 10;
+    if (walletDelta !== 0) {
+      state.wallet = Math.max(0, state.wallet + walletDelta);
       writeState(state);
-      localStorage.setItem(
-        REWARD_KEY,
-        JSON.stringify({ date: dateKey, count: prayerCount }),
-      );
     }
+
+    localStorage.setItem(
+      REWARD_KEY,
+      JSON.stringify({
+        date: dateKey,
+        prayerCount: nextPrayerCount,
+        sunnahCount: nextSunnahCount,
+        fullDayBonusAwarded,
+      }),
+    );
 
     return state;
   } catch {
     return readState();
+  }
+}
+
+export function getDailyRewardSummary(dateKey) {
+  try {
+    const rewardState = JSON.parse(localStorage.getItem(REWARD_KEY) || "{}");
+    if (rewardState.date !== dateKey) {
+      return {
+        prayerCount: 0,
+        sunnahCount: 0,
+        fullDayBonusAwarded: false,
+        earnedCoins: 0,
+      };
+    }
+
+    const prayerCount = Number.isFinite(rewardState.prayerCount)
+      ? rewardState.prayerCount
+      : Number.isFinite(rewardState.count)
+        ? rewardState.count
+        : 0;
+    const sunnahCount = Number.isFinite(rewardState.sunnahCount)
+      ? rewardState.sunnahCount
+      : 0;
+    const fullDayBonusAwarded = Boolean(rewardState.fullDayBonusAwarded);
+    const earnedCoins =
+      prayerCount * PRAYER_POINTS +
+      sunnahCount * SUNNAH_POINTS +
+      (fullDayBonusAwarded ? FULL_DAY_BONUS : 0);
+
+    return {
+      prayerCount,
+      sunnahCount,
+      fullDayBonusAwarded,
+      earnedCoins,
+    };
+  } catch {
+    return {
+      prayerCount: 0,
+      sunnahCount: 0,
+      fullDayBonusAwarded: false,
+      earnedCoins: 0,
+    };
   }
 }

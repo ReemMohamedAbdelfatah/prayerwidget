@@ -1218,6 +1218,38 @@ object.mascot-head {
   min-width: 0;
 }
 
+.shop-points-guide {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.shop-guide-title {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f3e9ff;
+}
+
+.shop-guide-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 5px;
+}
+
+.shop-guide-list li {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.shop-guide-list strong {
+  color: #ffffff;
+}
+
 .shop-category {
   margin-bottom: 20px;
 }

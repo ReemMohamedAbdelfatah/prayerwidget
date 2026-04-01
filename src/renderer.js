@@ -5,13 +5,23 @@ import {
   getShopState,
   buyItem,
   equipItem,
+  awardCoinsForProgress,
+  getDailyRewardSummary,
 } from "./shop/shopService.js";
 
 // Athan audio element
-const athanAudio = new Audio("/SalehAlJafarawi.mp3");
+const athanAudio = new Audio(
+  new URL("../assets/SalehAlJafarawi.mp3", import.meta.url).href,
+);
 athanAudio.volume = 1.0;
-const salawatAudio = new Audio("/SalehSalatAlaNabie.mp3");
+const salawatAudio = new Audio(
+  new URL("../assets/SalehSalatAlaNabie.mp3", import.meta.url).href,
+);
 salawatAudio.volume = 1.0;
+const coinRewardAudio = new Audio(
+  new URL("../assets/coins_1.mp3", import.meta.url).href,
+);
+coinRewardAudio.volume = 0.9;
 
 // Resume azkar when salawat audio finishes
 salawatAudio.addEventListener("ended", () => {
@@ -45,12 +55,16 @@ let audioPrefsSyncBound = false;
 let salawatStateSyncBound = false;
 let azkarRotationTimerId = null;
 let isSalawatPlaying = false;
+let isAthanPlaying = false;
+let athanTimeoutIds = [];
+let athanDateWatcherId = null;
 
 // Storage key for marked prayers
 const STORAGE_KEY = "marked-prayers";
 const SUNNAH_STORAGE_KEY = "marked-sunnah";
 const HISTORY_KEY = "prayer-history";
 const PRAYER_NAMES = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+const ATHAN_STARTUP_GRACE_MS = 2 * 60 * 1000;
 let currentProgressView = "monthly";
 let yearlyCalendarMonth = new Date().getMonth();
 let progressSwipeBound = false;
@@ -196,6 +210,7 @@ async function initMain() {
 
   // Schedule athan for all remaining prayers today
   scheduleAthanForAllPrayers(times);
+  startAthanDailyRescheduler(loc, method);
 
   // Setup hidden button handlers
   document
@@ -329,6 +344,10 @@ function normalizeSalawatInterval(value) {
 
 function playSalawatReminder() {
   if (isSalawatMuted) return;
+  if (isAthanPlaying || (!athanAudio.paused && !athanAudio.ended)) {
+    window.logger.info("Skipping salawat reminder because athan is active");
+    return;
+  }
 
   isSalawatPlaying = true;
   salawatAudio.currentTime = 0;
@@ -1556,7 +1575,7 @@ function renderPrayerList(times) {
           return;
         }
         renderPrayerList(times);
-        updateProgress();
+        updateProgress({ playSoundOnReward: true });
       });
     }
 
@@ -1648,6 +1667,7 @@ function buildSunnahItem(s, isPast, canUnmark, markedSunnah, times) {
         return;
       }
       renderPrayerList(times);
+      updateProgress({ playSoundOnReward: true });
     });
   }
 
@@ -1687,6 +1707,17 @@ function markPrayer(prayerName) {
       }),
     );
     syncTodayHistory();
+  }
+}
+
+function playCoinRewardSound() {
+  try {
+    coinRewardAudio.currentTime = 0;
+    coinRewardAudio.play().catch((err) => {
+      window.logger.warn("Failed to play coin reward sound", err);
+    });
+  } catch (err) {
+    window.logger.warn("Coin reward sound unavailable", err);
   }
 }
 
@@ -1737,10 +1768,35 @@ function unmarkSunnah(sunnahId) {
   );
 }
 
-function updateProgress() {
+function updateProgress(options = {}) {
+  const { playSoundOnReward = false } = options;
   const markedPrayers = getMarkedPrayers();
+  const markedSunnah = getMarkedSunnah();
+  const todayKey = getDateKey();
   const totalPrayers = 5; // Fajr, Dhuhr, Asr, Maghrib, Isha
   const percentage = Math.round((markedPrayers.length / totalPrayers) * 100);
+
+  const prevWallet = getShopState().wallet;
+
+  const updatedShopState = awardCoinsForProgress(
+    todayKey,
+    markedPrayers.length,
+    markedSunnah.length,
+  );
+  const walletDelta = Math.max(0, updatedShopState.wallet - prevWallet);
+
+  if (playSoundOnReward && walletDelta > 0) {
+    playCoinRewardSound();
+  }
+
+  const walletEl = document.getElementById("shop-wallet");
+  if (walletEl) walletEl.textContent = `Balance: ${updatedShopState.wallet} 🪙`;
+
+  const pointsBadgeEl = document.getElementById("points-count");
+  if (pointsBadgeEl) {
+    const dailySummary = getDailyRewardSummary(todayKey);
+    pointsBadgeEl.textContent = String(dailySummary.earnedCoins);
+  }
 
   const progressRingFill = document.getElementById("progress-ring-fill");
   if (progressRingFill) {
@@ -1796,25 +1852,92 @@ function startCountdown(el, target) {
 // Play athan sound
 function playAthan() {
   window.logger.info("Playing Athan");
+
+  // Athan always has playback priority over salawat.
+  if (isSalawatPlaying || (!salawatAudio.paused && !salawatAudio.ended)) {
+    salawatAudio.pause();
+    salawatAudio.currentTime = 0;
+    resumeAzkarAfterSalawat();
+  }
+
+  isAthanPlaying = true;
   athanAudio.currentTime = 0;
   athanAudio.play().catch((err) => {
+    isAthanPlaying = false;
     window.logger.error("Failed to play athan:", err);
   });
 }
 
+athanAudio.addEventListener("ended", () => {
+  isAthanPlaying = false;
+});
+
+athanAudio.addEventListener("pause", () => {
+  if (athanAudio.ended || athanAudio.currentTime === 0) {
+    isAthanPlaying = false;
+  }
+});
+
+function clearAthanSchedule() {
+  athanTimeoutIds.forEach((id) => clearTimeout(id));
+  athanTimeoutIds = [];
+}
+
 // Schedule athan for all prayer times (excluding Sunrise)
 function scheduleAthanForAllPrayers(times) {
+  clearAthanSchedule();
+
   const prayerKeys = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
   const now = new Date();
 
   prayerKeys.forEach((prayer) => {
     const prayerTime = times[prayer];
-    if (prayerTime && prayerTime > now) {
-      const delay = prayerTime - now;
-      setTimeout(() => {
+    if (!prayerTime) return;
+
+    const delay = prayerTime - now;
+    if (delay > 0) {
+      const timeoutId = setTimeout(() => {
         window.logger.info(`Athan time for ${prayer}`);
         playAthan();
       }, delay);
+      athanTimeoutIds.push(timeoutId);
+      return;
+    }
+
+    // If app startup finishes a little after prayer time, still play once.
+    if (delay >= -ATHAN_STARTUP_GRACE_MS) {
+      window.logger.info(
+        `Athan within startup grace for ${prayer} (${Math.abs(Math.round(delay / 1000))}s late)`,
+      );
+      playAthan();
     }
   });
+}
+
+function startAthanDailyRescheduler(loc, method) {
+  if (athanDateWatcherId) {
+    clearInterval(athanDateWatcherId);
+    athanDateWatcherId = null;
+  }
+
+  let lastDateKey = getDateKey();
+  athanDateWatcherId = setInterval(() => {
+    const currentDateKey = getDateKey();
+    if (currentDateKey === lastDateKey) return;
+
+    lastDateKey = currentDateKey;
+    const { times, nextPrayer, nextPrayerTime } = getPrayerTimes(
+      loc.latitude,
+      loc.longitude,
+      method,
+      loc.timezone,
+    );
+
+    window.logger.info("Day changed - refreshing prayer schedule");
+    updateDates();
+    updateNextPrayer(nextPrayer, nextPrayerTime);
+    renderPrayerList(times);
+    populateCarousel(times, nextPrayer);
+    scheduleAthanForAllPrayers(times);
+  }, 30000);
 }

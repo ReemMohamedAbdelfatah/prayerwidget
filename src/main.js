@@ -81,9 +81,6 @@ function createMainWindow() {
 
   mainWindow.once("ready-to-show", () => {
     mainWindow.show();
-    if (isDev) {
-      mainWindow.webContents.openDevTools({ mode: "detach" });
-    }
   });
 
   mainWindow.on("close", (e) => {
@@ -121,7 +118,6 @@ function createMiniWindow() {
     const miniUrl = new URL(devServerUrl);
     miniUrl.search = "mini=1";
     miniWindow.loadURL(miniUrl.toString());
-    miniWindow.webContents.openDevTools({ mode: "detach" });
   } else if (!isDev) {
     miniWindow.loadFile(
       path.join(__dirname, "../renderer/main_window/index.html"),

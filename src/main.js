@@ -8,6 +8,7 @@ import {
   Menu,
   session,
   shell,
+  screen,
 } from "electron";
 import path from "node:path";
 import { setupLogging } from "./logger.js";
@@ -51,10 +52,11 @@ let tray = null;
 // ------------------ MAIN WINDOW ------------------
 function createMainWindow() {
   const devServerUrl = getDevServerUrl();
+  const screenHeight = screen.getPrimaryDisplay().workAreaSize.height;
 
   mainWindow = new BrowserWindow({
     width: 900,
-    height: 620,
+    height: screenHeight,
     minWidth: 720,
     minHeight: 480,
     show: false,

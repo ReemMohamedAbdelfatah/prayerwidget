@@ -2,88 +2,94 @@ const SHOP_KEY = "mascot-shop-state";
 const REWARD_KEY = "mascot-shop-reward";
 
 const CATALOG = [
-  // Kofie/Headwear
   {
-    id: "none-kofie",
-    name: "No Headwear",
-    slot: "kofie",
+    id: "outfit-none",
+    name: "Default Outfit",
     price: 0,
     icon: "",
     asset: "",
   },
   {
-    id: "kufiya-white",
-    name: "White Kufiya",
-    slot: "kofie",
-    price: 100,
-    icon: "/assets/shop/Gemini_Generated_Image_25kfdk25kfdk25kf.svg",
-    asset: "/assets/shop/Gemini_Generated_Image_25kfdk25kfdk25kf.svg",
+    id: "outfit-kofie",
+    name: "Kofie Outfit",
+    price: 120,
+    icon: "/assets/shop/kofie.svg",
+    asset: "/assets/shop/kofie.svg",
   },
   {
-    id: "kufiya-black",
-    name: "Black Kufiya",
-    slot: "kofie",
-    price: 100,
-    icon: "/assets/shop/Gemini_Generated_Image_938xzs938xzs938x.svg",
-    asset: "/assets/shop/Gemini_Generated_Image_938xzs938xzs938x.svg",
-  },
-  {
-    id: "kufiya-special",
-    name: "Special Kufiya",
-    slot: "kofie",
-    price: 200,
-    icon: "/assets/shop/Gemini_Generated_Image_wfsiwdwfsiwdwfsi.svg",
-    asset: "/assets/shop/Gemini_Generated_Image_wfsiwdwfsiwdwfsi.svg",
-  },
-
-  // Thobe/Clothing
-  {
-    id: "none-thobe",
-    name: "No Clothing",
-    slot: "thobe",
-    price: 0,
-    icon: "",
-    asset: "",
-  },
-  {
-    id: "thobe-white",
-    name: "White Thobe",
-    slot: "thobe",
-    price: 250,
-    icon: "/assets/shop/Gemini_Generated_Image_sxcbm5sxcbm5sxcb.svg",
-    asset: "/assets/shop/Gemini_Generated_Image_sxcbm5sxcbm5sxcb.svg",
-  },
-  {
-    id: "thobe-eid",
+    id: "outfit-eid-thobe",
     name: "Eid Thobe",
-    slot: "thobe",
-    price: 500,
-    icon: "/assets/shop/Gemini_Generated_Image_tp982ptp982ptp98.svg",
-    asset: "/assets/shop/Gemini_Generated_Image_tp982ptp982ptp98.svg",
+    price: 260,
+    icon: "/assets/shop/Eid%20thobe.svg",
+    asset: "/assets/shop/Eid%20thobe.svg",
+  },
+  {
+    id: "outfit-ahlan-ramadan",
+    name: "Ahlan Ramadan",
+    price: 300,
+    icon: "/assets/shop/Ahlan%20Ramadan.svg",
+    asset: "/assets/shop/Ahlan%20Ramadan.svg",
+  },
+  {
+    id: "outfit-ramadan-blink",
+    name: "Ramadan Blink",
+    price: 340,
+    icon: "/assets/shop/Ramadan-blink.svg",
+    asset: "/assets/shop/Ramadan-blink.svg",
   },
 ];
+
+const VALID_IDS = new Set(CATALOG.map((item) => item.id));
+const LEGACY_ITEM_TO_OUTFIT = {
+  "none-kofie": "outfit-none",
+  "none-thobe": "outfit-none",
+  "kufiya-white": "outfit-kofie",
+  "kufiya-black": "outfit-kofie",
+  "kufiya-special": "outfit-kofie",
+  "thobe-white": "outfit-eid-thobe",
+  "thobe-eid": "outfit-eid-thobe",
+};
 
 function defaultState() {
   return {
     wallet: 160,
-    owned: ["none-kofie", "none-thobe"],
-    equipped: {
-      kofie: "none-kofie",
-      thobe: "none-thobe",
-    },
+    owned: ["outfit-none"],
+    equippedOutfit: "outfit-none",
   };
+}
+
+function normalizeOwned(ids) {
+  const mapped = (Array.isArray(ids) ? ids : [])
+    .map((id) => LEGACY_ITEM_TO_OUTFIT[id] || id)
+    .filter((id) => VALID_IDS.has(id));
+
+  if (!mapped.includes("outfit-none")) mapped.push("outfit-none");
+  return [...new Set(mapped)];
+}
+
+function normalizeEquipped(parsed, owned) {
+  const direct = parsed?.equippedOutfit;
+  if (typeof direct === "string" && owned.includes(direct)) return direct;
+
+  const legacyThobe = parsed?.equipped?.thobe;
+  const legacyKofie = parsed?.equipped?.kofie;
+  const fallback = [legacyThobe, legacyKofie]
+    .map((id) => LEGACY_ITEM_TO_OUTFIT[id] || id)
+    .find((id) => owned.includes(id));
+
+  return fallback || "outfit-none";
 }
 
 function readState() {
   try {
     const parsed = JSON.parse(localStorage.getItem(SHOP_KEY) || "null");
     if (!parsed) return defaultState();
+
+    const owned = normalizeOwned(parsed.owned);
     return {
       wallet: Number.isFinite(parsed.wallet) ? parsed.wallet : 160,
-      owned: Array.isArray(parsed.owned)
-        ? parsed.owned
-        : ["none-kofie", "none-thobe"],
-      equipped: parsed.equipped || { kofie: "none-kofie", thobe: "none-thobe" },
+      owned,
+      equippedOutfit: normalizeEquipped(parsed, owned),
     };
   } catch {
     return defaultState();
@@ -130,7 +136,7 @@ export function equipItem(itemId) {
   if (!state.owned.includes(itemId))
     return { ok: false, reason: "Item not owned" };
 
-  state.equipped[item.slot] = itemId;
+  state.equippedOutfit = itemId;
   writeState(state);
   return { ok: true, state };
 }

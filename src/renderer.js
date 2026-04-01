@@ -226,7 +226,7 @@ async function initMain() {
   setupShopPage();
   applyMascotCustomization();
 
-  // Animate mascot: Neutral -> Smiling -> Thinking (stop)
+  // Keep mascot in thinking state and enable pupil follow.
   startMascotAnimation();
 }
 
@@ -675,11 +675,11 @@ function syncAudioToggleUI() {
   }
 }
 
-function applyItemLayer(imgEl, equippedId) {
+function applyOutfitLayer(imgEl, equippedOutfitId) {
   if (!imgEl) return;
 
   const catalog = getCatalog();
-  const item = catalog.find((i) => i.id === equippedId);
+  const item = catalog.find((i) => i.id === equippedOutfitId);
   if (!item || !item.asset) {
     imgEl.style.display = "none";
     imgEl.src = "";
@@ -694,47 +694,44 @@ function applyMascotCustomization() {
   const state = getShopState();
 
   // Main mascot
-  applyItemLayer(document.getElementById("mascot-kofie"), state.equipped.kofie);
-  applyItemLayer(document.getElementById("mascot-thobe"), state.equipped.thobe);
+  applyOutfitLayer(
+    document.getElementById("mascot-outfit"),
+    state.equippedOutfit,
+  );
 
   // Shop preview mascot
-  applyItemLayer(
-    document.getElementById("shop-preview-kofie"),
-    state.equipped.kofie,
-  );
-  applyItemLayer(
-    document.getElementById("shop-preview-thobe"),
-    state.equipped.thobe,
+  applyOutfitLayer(
+    document.getElementById("shop-preview-outfit"),
+    state.equippedOutfit,
   );
 
   const walletEl = document.getElementById("shop-wallet");
   if (walletEl) walletEl.textContent = `Balance: ${state.wallet} 🪙`;
 }
 
-function renderCategoryGrid(slot, containerId) {
+function renderOutfitsGrid(containerId) {
   const grid = document.getElementById(containerId);
   if (!grid) return;
 
   const state = getShopState();
-  const catalog = getCatalog();
-  const itemsForSlot = catalog.filter((item) => item.slot === slot);
+  const outfits = getCatalog();
 
-  grid.innerHTML = itemsForSlot
+  grid.innerHTML = outfits
     .map((item) => {
       const owned = state.owned.includes(item.id);
-      const equipped = state.equipped[item.slot] === item.id;
+      const equipped = state.equippedOutfit === item.id;
 
       let buttonLabel = "Buy";
       let action = "buy";
 
-      if (item.id.startsWith("none-")) {
+      if (item.id === "outfit-none") {
         action = "equip";
-        buttonLabel = "Unequip";
+        buttonLabel = "Wear Default";
       } else if (equipped) {
         buttonLabel = "Equipped";
         action = "none";
       } else if (owned) {
-        buttonLabel = "Equip";
+        buttonLabel = "Wear";
         action = "equip";
       } else {
         buttonLabel = `Buy (${item.price})`;
@@ -781,8 +778,7 @@ function renderCategoryGrid(slot, containerId) {
 }
 
 function renderShopPage() {
-  renderCategoryGrid("kofie", "shop-grid-kofie");
-  renderCategoryGrid("thobe", "shop-grid-thobe");
+  renderOutfitsGrid("shop-grid-outfits");
   applyMascotCustomization();
 }
 
@@ -1147,28 +1143,22 @@ function startMascotAnimation() {
   const heads = document.querySelectorAll(".mascot-head");
   if (heads.length === 0) return;
 
-  let current = 0;
-  const lastFrame = heads.length - 1;
-  const frameDelay = 2000;
+  // Show only the thinking head frame.
+  heads.forEach((head, index) => {
+    head.classList.remove("mascot-head-active");
+    head.style.display = index === heads.length - 1 ? "" : "none";
+    head.style.opacity = index === heads.length - 1 ? "1" : "";
+  });
 
-  const timer = setInterval(() => {
-    heads[current].classList.remove("mascot-head-active");
-    heads[current].style.opacity = "";
-    current++;
-    heads[current].classList.add("mascot-head-active");
-    if (current >= lastFrame) {
-      clearInterval(timer);
-      // Hide all previous head frames so they don't bleed through
-      for (let i = 0; i < lastFrame; i++) {
-        heads[i].style.display = "none";
-      }
-      // Hide the base body and remove clip-path so thinking pose shows fully
-      const base = document.querySelector(".mascot-base");
-      if (base) base.style.display = "none";
-      heads[current].style.clipPath = "none";
-      startPupilFollow();
-    }
-  }, frameDelay);
+  const thinkingHead = heads[heads.length - 1];
+  thinkingHead.classList.add("mascot-head-active");
+  thinkingHead.style.clipPath = "none";
+
+  // Hide neutral base so the thinking pose is fully visible.
+  const base = document.querySelector(".mascot-base");
+  if (base) base.style.display = "none";
+
+  startPupilFollow();
 }
 
 let celebrateTimer = null;
@@ -1186,25 +1176,6 @@ function celebrateMark() {
     circle.appendChild(emoji);
   }
   setTimeout(() => emoji.remove(), 2000);
-
-  // Swap to Excited SVG
-  const thinkingObj = document.getElementById("thinking-svg-obj");
-  if (!thinkingObj) return;
-  const excitedImg = document.createElement("img");
-  excitedImg.src = "/assets/animateMascot/Excited.svg";
-  excitedImg.className = thinkingObj.className;
-  excitedImg.style.clipPath = "none";
-  excitedImg.style.display = "";
-  thinkingObj.style.display = "none";
-  thinkingObj.parentNode.insertBefore(excitedImg, thinkingObj.nextSibling);
-
-  // Restore thinking SVG after 5 seconds
-  if (celebrateTimer) clearTimeout(celebrateTimer);
-  celebrateTimer = setTimeout(() => {
-    excitedImg.remove();
-    thinkingObj.style.display = "";
-    celebrateTimer = null;
-  }, 5000);
 }
 
 function startPupilFollow() {

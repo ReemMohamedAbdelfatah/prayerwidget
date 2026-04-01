@@ -6,7 +6,7 @@ const CATALOG = [
     id: "outfit-none",
     name: "Default Outfit",
     price: 0,
-    icon: "",
+    icon: "/assets/animateMascot/thinking.svg",
     asset: "",
   },
   {

@@ -690,14 +690,56 @@ function applyOutfitLayer(imgEl, equippedOutfitId) {
   imgEl.src = item.asset;
 }
 
+function setMainMascotMode(animatedOnly) {
+  const mascotCircle = document.querySelector(".character-circle.mascot-main");
+  const base = document.querySelector(".mascot-base");
+  const heads = document.querySelectorAll(".mascot-head");
+
+  if (mascotCircle) mascotCircle.classList.add("mascot-ready");
+
+  if (base) base.style.display = animatedOnly ? "none" : "none";
+
+  heads.forEach((head, index) => {
+    if (animatedOnly) {
+      const isThinking = index === heads.length - 1;
+      head.style.display = isThinking ? "" : "none";
+      head.style.opacity = isThinking ? "1" : "";
+      if (isThinking) {
+        head.classList.add("mascot-head-active");
+        head.style.clipPath = "none";
+      } else {
+        head.classList.remove("mascot-head-active");
+      }
+      return;
+    }
+
+    head.classList.remove("mascot-head-active");
+    head.style.display = "none";
+    head.style.opacity = "";
+  });
+}
+
 function applyMascotCustomization() {
   const state = getShopState();
 
-  // Main mascot
-  applyOutfitLayer(
-    document.getElementById("mascot-outfit"),
-    state.equippedOutfit,
-  );
+  const mainOutfit = document.getElementById("mascot-outfit");
+  const useAnimatedDefault = state.equippedOutfit === "outfit-none";
+
+  if (mainOutfit && useAnimatedDefault) {
+    mainOutfit.style.display = "none";
+    mainOutfit.src = "";
+  }
+
+  if (mainOutfit && !useAnimatedDefault) {
+    applyOutfitLayer(mainOutfit, state.equippedOutfit);
+  }
+
+  setMainMascotMode(useAnimatedDefault);
+
+  // Restart pupil-follow animation when returning to default outfit
+  if (useAnimatedDefault) {
+    startPupilFollow();
+  }
 
   // Shop preview mascot
   applyOutfitLayer(
@@ -784,6 +826,7 @@ function renderShopPage() {
 
 function setupShopPage() {
   renderShopPage();
+  startPupilFollowTarget("shop-thinking-svg-obj", ".shop-preview-circle");
 }
 
 function initProgressPage() {
@@ -1140,8 +1183,18 @@ function computeBestStreak(history) {
 }
 
 function startMascotAnimation() {
+  const state = getShopState();
+  if (state.equippedOutfit !== "outfit-none") {
+    setMainMascotMode(false);
+    return;
+  }
+
   const heads = document.querySelectorAll(".mascot-head");
   if (heads.length === 0) return;
+  const mascotCircle = document.querySelector(".character-circle.mascot-main");
+  const thinkingObj = document.getElementById("thinking-svg-obj");
+
+  if (mascotCircle) mascotCircle.classList.remove("mascot-ready");
 
   // Show only the thinking head frame.
   heads.forEach((head, index) => {
@@ -1157,6 +1210,18 @@ function startMascotAnimation() {
   // Hide neutral base so the thinking pose is fully visible.
   const base = document.querySelector(".mascot-base");
   if (base) base.style.display = "none";
+
+  const revealMascot = () => {
+    if (mascotCircle) mascotCircle.classList.add("mascot-ready");
+  };
+
+  if (thinkingObj?.contentDocument) {
+    revealMascot();
+  } else if (thinkingObj) {
+    thinkingObj.addEventListener("load", revealMascot, { once: true });
+  } else {
+    revealMascot();
+  }
 
   startPupilFollow();
 }
@@ -1179,8 +1244,15 @@ function celebrateMark() {
 }
 
 function startPupilFollow() {
-  const obj = document.getElementById("thinking-svg-obj");
-  if (!obj) return;
+  startPupilFollowTarget("thinking-svg-obj", ".character-circle.mascot-main");
+}
+
+function startPupilFollowTarget(objectId, circleSelector) {
+  const obj = document.getElementById(objectId);
+  const circle = document.querySelector(circleSelector);
+  if (!obj || !circle) return;
+  if (obj.dataset.pupilFollowBound === "1") return;
+  obj.dataset.pupilFollowBound = "1";
 
   const init = () => {
     const svgDoc = obj.contentDocument;
@@ -1205,8 +1277,6 @@ function startPupilFollow() {
 
     const limL = getMaxShift(scleraL, pupilL);
     const limR = getMaxShift(scleraR, pupilR);
-
-    const circle = document.querySelector(".character-circle");
 
     document.addEventListener("mousemove", (e) => {
       const rect = circle.getBoundingClientRect();

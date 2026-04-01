@@ -503,6 +503,14 @@ body.mini-mode {
   position: relative;
 }
 
+.character-circle.mascot-main {
+  visibility: hidden;
+}
+
+.character-circle.mascot-main.mascot-ready {
+  visibility: visible;
+}
+
 .character-avatar {
   width: 300px;
   height: 300px;
@@ -513,6 +521,7 @@ body.mini-mode {
 .mascot-base {
   position: relative;
   z-index: 0;
+  display: none;
 }
 
 .mascot-item {
@@ -587,7 +596,12 @@ object.mascot-head {
 }
 
 .mascot-head[data-head="0"] {
+  opacity: 0;
+}
+
+.mascot-head[data-head="2"] {
   opacity: 1;
+  clip-path: none;
 }
 
 .mascot-head-active {
@@ -1175,6 +1189,7 @@ object.mascot-head {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  pointer-events: none;
 }
 
 .shop-preview-circle .mascot-kofie {

@@ -22,6 +22,7 @@ const coinRewardAudio = new Audio(
   new URL("../assets/coins_1.mp3", import.meta.url).href,
 );
 coinRewardAudio.volume = 0.9;
+coinRewardAudio.playbackRate = 1.3;
 
 // Resume azkar when salawat audio finishes
 salawatAudio.addEventListener("ended", () => {

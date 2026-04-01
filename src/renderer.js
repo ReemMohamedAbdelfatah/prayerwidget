@@ -742,10 +742,19 @@ function applyMascotCustomization() {
   }
 
   // Shop preview mascot
-  applyOutfitLayer(
-    document.getElementById("shop-preview-outfit"),
-    state.equippedOutfit,
-  );
+  const shopPreviewOutfit = document.getElementById("shop-preview-outfit");
+  const shopThinkingObj = document.getElementById("shop-thinking-svg-obj");
+  const useShopAnimatedDefault = state.equippedOutfit === "outfit-none";
+
+  applyOutfitLayer(shopPreviewOutfit, state.equippedOutfit);
+
+  if (shopThinkingObj) {
+    shopThinkingObj.style.display = useShopAnimatedDefault ? "block" : "none";
+  }
+
+  if (shopPreviewOutfit && useShopAnimatedDefault) {
+    shopPreviewOutfit.style.display = "none";
+  }
 
   const walletEl = document.getElementById("shop-wallet");
   if (walletEl) walletEl.textContent = `Balance: ${state.wallet} 🪙`;

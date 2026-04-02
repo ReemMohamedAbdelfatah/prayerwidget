@@ -92,6 +92,41 @@ let currentSubscription = {
 let progressSyncTimeoutId = null;
 let authFlowInitialized = false;
 
+function isGuestUser() {
+  return !currentAuthUser;
+}
+
+function syncProgressTabAccessUI() {
+  const isGuest = isGuestUser();
+
+  document.querySelectorAll('.nav-btn[data-page="progress"]').forEach((btn) => {
+    btn.classList.toggle("locked", isGuest);
+    btn.setAttribute(
+      "title",
+      isGuest ? "Sign in to access Progress" : "Progress",
+    );
+    btn.setAttribute("aria-disabled", isGuest ? "true" : "false");
+  });
+
+  if (!isGuest) return;
+
+  const homePage = document.querySelector(
+    ".app-container:not(.page-progress):not(.page-settings):not(.page-shop)",
+  );
+  const progressPage = document.querySelector(".page-progress");
+  const isProgressVisible =
+    progressPage && progressPage.style.display !== "none";
+
+  if (isProgressVisible) {
+    if (homePage) homePage.style.display = "";
+    if (progressPage) progressPage.style.display = "none";
+
+    document.querySelectorAll(".nav-btn[data-page]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.page === "home");
+    });
+  }
+}
+
 const SUNNAH_DATA = {
   Fajr: [
     {
@@ -172,7 +207,6 @@ function syncGuestAccountDefaults() {
   const userNameEl = document.getElementById("user-name");
   const settingsUserEl = document.getElementById("settings-user-email");
   const accountActionBtn = document.getElementById("btn-sign-out");
-  const signInBtn = document.getElementById("btn-sign-in-settings");
   const planEl = document.getElementById("settings-plan");
   const renewsRowEl = document.getElementById("settings-renews-row");
   const renewsDateEl = document.getElementById("settings-renews-date");
@@ -185,8 +219,13 @@ function syncGuestAccountDefaults() {
     if (userNameEl) userNameEl.textContent = displayName;
     if (settingsUserEl)
       settingsUserEl.textContent = currentAuthUser.email || displayName;
-    if (accountActionBtn) accountActionBtn.textContent = "Sign Out";
-    if (signInBtn) signInBtn.style.display = "none";
+    if (accountActionBtn) {
+      accountActionBtn.textContent = "Sign Out";
+      accountActionBtn.classList.remove(
+        "settings-btn-primary",
+        "settings-btn-cta",
+      );
+    }
     if (planEl) {
       planEl.textContent =
         currentSubscription.tier === "premium" ? "Premium" : "Free";
@@ -227,10 +266,13 @@ function syncGuestAccountDefaults() {
     (settingsUserEl?.textContent?.trim() || "").toLowerCase() === "guest";
 
   if (accountActionBtn) {
-    accountActionBtn.textContent = isGuest ? "Sign up / Sign In" : "Sign Out";
+    accountActionBtn.textContent = isGuest
+      ? "Create Account or Sign In"
+      : "Sign Out";
+    accountActionBtn.classList.toggle("settings-btn-primary", isGuest);
+    accountActionBtn.classList.toggle("settings-btn-cta", isGuest);
   }
 
-  if (signInBtn) signInBtn.style.display = isGuest ? "" : "none";
   if (planEl) {
     planEl.textContent = "Free";
     planEl.classList.remove("settings-plan-premium");
@@ -239,6 +281,7 @@ function syncGuestAccountDefaults() {
   if (renewsDateEl) renewsDateEl.textContent = "—";
 
   updateSubscriptionUi();
+  syncProgressTabAccessUI();
 }
 
 function updateSubscriptionUi() {
@@ -252,7 +295,6 @@ function updateSubscriptionUi() {
 
 function setupAccountActions() {
   const btnSignOut = document.getElementById("btn-sign-out");
-  const btnSignInSettings = document.getElementById("btn-sign-in-settings");
 
   if (btnSignOut && btnSignOut.dataset.bound !== "1") {
     btnSignOut.dataset.bound = "1";
@@ -270,13 +312,6 @@ function setupAccountActions() {
         syncGuestAccountDefaults();
         return;
       }
-      showAuthLogin();
-    });
-  }
-
-  if (btnSignInSettings && btnSignInSettings.dataset.bound !== "1") {
-    btnSignInSettings.dataset.bound = "1";
-    btnSignInSettings.addEventListener("click", () => {
       showAuthLogin();
     });
   }
@@ -504,6 +539,11 @@ function setupPageNav() {
   const shopPage = document.querySelector(".page-shop");
 
   function showPage(page) {
+    if (page === "progress" && isGuestUser()) {
+      showAuthLogin();
+      return;
+    }
+
     if (homePage) homePage.style.display = page === "home" ? "" : "none";
     if (progressPage)
       progressPage.style.display = page === "progress" ? "" : "none";
@@ -528,6 +568,7 @@ function setupPageNav() {
 
   // Ensure initial visible page is Home
   showPage("home");
+  syncProgressTabAccessUI();
 }
 
 function loadAudioPreferences() {
@@ -988,6 +1029,24 @@ function setMainMascotMode(animatedOnly) {
   });
 }
 
+function reloadSvgObject(objectId) {
+  const obj = document.getElementById(objectId);
+  if (!obj) return null;
+
+  const currentData = obj.getAttribute("data");
+  if (!currentData) return obj;
+
+  const replacement = obj.cloneNode(true);
+  replacement.dataset.pupilFollowBound = "0";
+  replacement.setAttribute("data", "");
+
+  obj.replaceWith(replacement);
+
+  // Reassign source after replace so the embedded SVG timeline starts fresh.
+  replacement.setAttribute("data", currentData);
+  return replacement;
+}
+
 function applyMascotCustomization() {
   const state = getShopState();
 
@@ -1005,9 +1064,12 @@ function applyMascotCustomization() {
 
   setMainMascotMode(useAnimatedDefault);
 
-  // Restart pupil-follow animation when returning to default outfit
+  // Restart default animated mascot cleanly after returning from any outfit.
   if (useAnimatedDefault) {
-    startPupilFollow();
+    reloadSvgObject("thinking-svg-obj");
+    requestAnimationFrame(() => {
+      startMascotAnimation();
+    });
   }
 
   // Shop preview mascot
@@ -1019,6 +1081,13 @@ function applyMascotCustomization() {
 
   if (shopThinkingObj) {
     shopThinkingObj.style.display = useShopAnimatedDefault ? "block" : "none";
+  }
+
+  if (useShopAnimatedDefault) {
+    reloadSvgObject("shop-thinking-svg-obj");
+    requestAnimationFrame(() => {
+      startPupilFollowTarget("shop-thinking-svg-obj", ".shop-preview-circle");
+    });
   }
 
   if (shopPreviewOutfit && useShopAnimatedDefault) {

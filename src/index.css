@@ -2346,6 +2346,12 @@ object.mascot-head {
   border: none;
 }
 
+.settings-btn-cta {
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  box-shadow: 0 6px 20px rgba(58, 132, 224, 0.28);
+}
+
 .settings-btn-full {
   width: 100%;
   padding: 10px 16px;
@@ -2361,6 +2367,28 @@ object.mascot-head {
 
 .settings-btn-full:hover {
   background: rgba(255, 255, 255, 0.12);
+}
+
+.nav-btn.locked {
+  opacity: 0.55;
+}
+
+.nav-btn.locked[data-page="progress"] {
+  position: relative;
+}
+
+.nav-btn.locked[data-page="progress"]::after {
+  content: "🔒";
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  font-size: 10px;
+  line-height: 1;
+}
+
+.nav-btn.locked[data-page="progress"]:hover {
+  color: rgba(255, 255, 255, 0.5);
+  background: transparent;
 }
 
 /* ---------------------------

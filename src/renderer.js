@@ -8,6 +8,19 @@ import {
   awardCoinsForProgress,
   getDailyRewardSummary,
 } from "./shop/shopService.js";
+import { initAuth, handleSignOut, showAuthLogin } from "./auth/authUI.js";
+import { syncDailyProgress } from "./progress/progressSyncService.js";
+import {
+  fetchSubscription,
+  clearSubscriptionCache,
+  buildCheckoutUrl,
+  buildPortalUrl,
+} from "./subscription/subscriptionService.js";
+import {
+  STRIPE_PAYMENT_LINK,
+  STRIPE_CUSTOMER_PORTAL,
+  SUPPORT_EMAIL,
+} from "./config.js";
 
 // Athan audio element
 const athanAudio = new Audio(
@@ -69,6 +82,15 @@ const ATHAN_STARTUP_GRACE_MS = 2 * 60 * 1000;
 let currentProgressView = "monthly";
 let yearlyCalendarMonth = new Date().getMonth();
 let progressSwipeBound = false;
+let currentAuthUser = null;
+let currentSubscription = {
+  tier: "free",
+  status: "none",
+  currentPeriodEnd: null,
+  stripeCustomerId: null,
+};
+let progressSyncTimeoutId = null;
+let authFlowInitialized = false;
 
 const SUNNAH_DATA = {
   Fajr: [
@@ -150,6 +172,45 @@ function syncGuestAccountDefaults() {
   const userNameEl = document.getElementById("user-name");
   const settingsUserEl = document.getElementById("settings-user-email");
   const accountActionBtn = document.getElementById("btn-sign-out");
+  const signInBtn = document.getElementById("btn-sign-in-settings");
+  const planEl = document.getElementById("settings-plan");
+  const renewsRowEl = document.getElementById("settings-renews-row");
+  const renewsDateEl = document.getElementById("settings-renews-date");
+
+  if (currentAuthUser) {
+    const displayName =
+      currentAuthUser.user_metadata?.display_name ||
+      currentAuthUser.email?.split("@")[0] ||
+      "User";
+    if (userNameEl) userNameEl.textContent = displayName;
+    if (settingsUserEl)
+      settingsUserEl.textContent = currentAuthUser.email || displayName;
+    if (accountActionBtn) accountActionBtn.textContent = "Sign Out";
+    if (signInBtn) signInBtn.style.display = "none";
+    if (planEl) {
+      planEl.textContent =
+        currentSubscription.tier === "premium" ? "Premium" : "Free";
+      planEl.classList.toggle(
+        "settings-plan-premium",
+        currentSubscription.tier === "premium",
+      );
+    }
+
+    const hasRenewalDate = Boolean(currentSubscription.currentPeriodEnd);
+    if (renewsRowEl) renewsRowEl.style.display = hasRenewalDate ? "" : "none";
+    if (renewsDateEl && hasRenewalDate) {
+      renewsDateEl.textContent = new Date(
+        currentSubscription.currentPeriodEnd,
+      ).toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      });
+    }
+
+    updateSubscriptionUi();
+    return;
+  }
 
   const nameValue = userNameEl?.textContent?.trim();
   if (!nameValue || nameValue.toLowerCase() === "ahmad") {
@@ -168,6 +229,192 @@ function syncGuestAccountDefaults() {
   if (accountActionBtn) {
     accountActionBtn.textContent = isGuest ? "Sign up / Sign In" : "Sign Out";
   }
+
+  if (signInBtn) signInBtn.style.display = isGuest ? "" : "none";
+  if (planEl) {
+    planEl.textContent = "Free";
+    planEl.classList.remove("settings-plan-premium");
+  }
+  if (renewsRowEl) renewsRowEl.style.display = "none";
+  if (renewsDateEl) renewsDateEl.textContent = "—";
+
+  updateSubscriptionUi();
+}
+
+function updateSubscriptionUi() {
+  const freeCta = document.getElementById("subscription-free-cta");
+  const premiumInfo = document.getElementById("subscription-premium-info");
+  const isPremiumTier = currentSubscription.tier === "premium";
+
+  if (freeCta) freeCta.style.display = isPremiumTier ? "none" : "";
+  if (premiumInfo) premiumInfo.style.display = isPremiumTier ? "" : "none";
+}
+
+function setupAccountActions() {
+  const btnSignOut = document.getElementById("btn-sign-out");
+  const btnSignInSettings = document.getElementById("btn-sign-in-settings");
+
+  if (btnSignOut && btnSignOut.dataset.bound !== "1") {
+    btnSignOut.dataset.bound = "1";
+    btnSignOut.addEventListener("click", async () => {
+      if (currentAuthUser) {
+        await handleSignOut();
+        currentAuthUser = null;
+        currentSubscription = {
+          tier: "free",
+          status: "none",
+          currentPeriodEnd: null,
+          stripeCustomerId: null,
+        };
+        clearSubscriptionCache();
+        syncGuestAccountDefaults();
+        return;
+      }
+      showAuthLogin();
+    });
+  }
+
+  if (btnSignInSettings && btnSignInSettings.dataset.bound !== "1") {
+    btnSignInSettings.dataset.bound = "1";
+    btnSignInSettings.addEventListener("click", () => {
+      showAuthLogin();
+    });
+  }
+}
+
+function setupSubscriptionActions() {
+  const upgradeBtn = document.getElementById("btn-upgrade-settings");
+  const manageBtn = document.getElementById("btn-manage-subscription");
+  const modal = document.getElementById("pricing-modal");
+  const closeBtn = document.getElementById("pricing-close-btn");
+  const subscribeBtn = document.getElementById("btn-subscribe-premium");
+
+  if (upgradeBtn && upgradeBtn.dataset.bound !== "1") {
+    upgradeBtn.dataset.bound = "1";
+    upgradeBtn.addEventListener("click", () => {
+      if (modal) modal.style.display = "flex";
+    });
+  }
+
+  if (closeBtn && closeBtn.dataset.bound !== "1") {
+    closeBtn.dataset.bound = "1";
+    closeBtn.addEventListener("click", () => {
+      if (modal) modal.style.display = "none";
+    });
+  }
+
+  if (subscribeBtn && subscribeBtn.dataset.bound !== "1") {
+    subscribeBtn.dataset.bound = "1";
+    subscribeBtn.addEventListener("click", async () => {
+      if (!currentAuthUser) {
+        if (modal) modal.style.display = "none";
+        showAuthLogin();
+        return;
+      }
+
+      if (STRIPE_PAYMENT_LINK.includes("YOUR_PAYMENT_LINK")) {
+        window.alert("Stripe payment link is not configured yet.");
+        return;
+      }
+
+      const checkoutUrl = buildCheckoutUrl(
+        STRIPE_PAYMENT_LINK,
+        currentAuthUser,
+      );
+      await window.electronAPI.openExternal(checkoutUrl);
+    });
+  }
+
+  if (manageBtn && manageBtn.dataset.bound !== "1") {
+    manageBtn.dataset.bound = "1";
+    manageBtn.addEventListener("click", async () => {
+      if (!currentAuthUser?.email) {
+        showAuthLogin();
+        return;
+      }
+
+      if (STRIPE_CUSTOMER_PORTAL.includes("YOUR_PORTAL_LINK")) {
+        window.alert("Stripe customer portal is not configured yet.");
+        return;
+      }
+
+      const portalUrl = buildPortalUrl(
+        STRIPE_CUSTOMER_PORTAL,
+        currentAuthUser.email,
+      );
+      await window.electronAPI.openExternal(portalUrl);
+    });
+  }
+}
+
+function setupSupportActions() {
+  const authSupportLink = document.getElementById("auth-support-link");
+  if (!authSupportLink || authSupportLink.dataset.bound === "1") return;
+
+  authSupportLink.dataset.bound = "1";
+  authSupportLink.addEventListener("click", async (event) => {
+    event.preventDefault();
+    const subject = encodeURIComponent("Prayer Widget support");
+    await window.electronAPI.openExternal(
+      `mailto:${SUPPORT_EMAIL}?subject=${subject}`,
+    );
+  });
+}
+
+async function refreshSubscriptionState() {
+  if (!currentAuthUser?.id) {
+    currentSubscription = {
+      tier: "free",
+      status: "none",
+      currentPeriodEnd: null,
+      stripeCustomerId: null,
+    };
+    syncGuestAccountDefaults();
+    return;
+  }
+
+  currentSubscription = await fetchSubscription(currentAuthUser.id);
+  syncGuestAccountDefaults();
+}
+
+function queueDailyProgressSync() {
+  if (!currentAuthUser?.id) return;
+
+  if (progressSyncTimeoutId) {
+    clearTimeout(progressSyncTimeoutId);
+  }
+
+  progressSyncTimeoutId = setTimeout(async () => {
+    const markedPrayers = getMarkedPrayers();
+    const markedSunnah = getMarkedSunnah();
+    const dateKey = getDateKey();
+    const completionRate = Math.round((markedPrayers.length / 5) * 100);
+    const points = getDailyRewardSummary(dateKey).earnedCoins;
+
+    await syncDailyProgress({
+      userId: currentAuthUser.id,
+      dateKey,
+      prayersCompleted: markedPrayers,
+      sunnahCompleted: markedSunnah.length,
+      points,
+      completionRate,
+    });
+  }, 350);
+}
+
+async function initAuthAndAccountFlow() {
+  if (authFlowInitialized) return;
+  authFlowInitialized = true;
+
+  setupAccountActions();
+  setupSubscriptionActions();
+  setupSupportActions();
+
+  await initAuth(async (user) => {
+    currentAuthUser = user || null;
+    await refreshSubscriptionState();
+    queueDailyProgressSync();
+  });
 }
 
 async function initMain() {
@@ -244,6 +491,8 @@ async function initMain() {
 
   // Keep mascot in thinking state and enable pupil follow.
   startMascotAnimation();
+
+  await initAuthAndAccountFlow();
 }
 
 function setupPageNav() {
@@ -1794,8 +2043,8 @@ function updateProgress(options = {}) {
   if (walletEl) walletEl.textContent = `Balance: ${updatedShopState.wallet} 🪙`;
 
   const pointsBadgeEl = document.getElementById("points-count");
+  const dailySummary = getDailyRewardSummary(todayKey);
   if (pointsBadgeEl) {
-    const dailySummary = getDailyRewardSummary(todayKey);
     pointsBadgeEl.textContent = String(dailySummary.earnedCoins);
   }
 
@@ -1825,6 +2074,8 @@ function updateProgress(options = {}) {
   if (prayerCount) {
     prayerCount.textContent = `${markedPrayers.length}/${totalPrayers}`;
   }
+
+  queueDailyProgressSync();
 }
 
 function startCountdown(el, target) {

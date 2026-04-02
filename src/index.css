@@ -1586,6 +1586,357 @@ object.mascot-head {
   height: 18px;
 }
 
+/* ---------------------------
+   LIGHT MODE (MAIN APP ONLY)
+---------------------------- */
+body.light-mode:not(.mini-mode) {
+  background: linear-gradient(180deg, #f7f2e8 0%, #ede3d4 100%);
+  color: #000;
+}
+
+body.light-mode:not(.mini-mode) .app-container {
+  background: linear-gradient(180deg, #f7f2e8 0%, #ede3d4 100%);
+  color: #000;
+}
+
+body.light-mode:not(.mini-mode)
+  .app-container
+  :is(h1, h2, h3, h4, h5, h6, p, span, div, label, button, summary, li, a) {
+  color: #000;
+}
+
+body.light-mode:not(.mini-mode) .page-shop {
+  background: linear-gradient(180deg, #f3e8d7 0%, #eadbc4 100%);
+}
+
+body.light-mode:not(.mini-mode) .greeting-text,
+body.light-mode:not(.mini-mode) .date-display,
+body.light-mode:not(.mini-mode) .streak-label,
+body.light-mode:not(.mini-mode) .progress-ring-label,
+body.light-mode:not(.mini-mode) .prayer-time,
+body.light-mode:not(.mini-mode) .settings-label,
+body.light-mode:not(.mini-mode) .settings-section-title,
+body.light-mode:not(.mini-mode) .progress-month-name,
+body.light-mode:not(.mini-mode) .analytics-label,
+body.light-mode:not(.mini-mode) .analytics-sub,
+body.light-mode:not(.mini-mode) .analytics-weekly-title,
+body.light-mode:not(.mini-mode) .analytics-bar-day,
+body.light-mode:not(.mini-mode) .progress-month-title-centered,
+body.light-mode:not(.mini-mode) .progress-month-label,
+body.light-mode:not(.mini-mode) .subscription-cta-text p,
+body.light-mode:not(.mini-mode) .shop-preview-label,
+body.light-mode:not(.mini-mode) .shop-item-meta,
+body.light-mode:not(.mini-mode) .shop-guide-list li,
+body.light-mode:not(.mini-mode) .support-faq p,
+body.light-mode:not(.mini-mode) .support-close-btn {
+  color: #000;
+}
+
+body.light-mode:not(.mini-mode) .user-name,
+body.light-mode:not(.mini-mode) .next-prayer-info,
+body.light-mode:not(.mini-mode) .streak-count,
+body.light-mode:not(.mini-mode) .section-header,
+body.light-mode:not(.mini-mode) .prayer-name,
+body.light-mode:not(.mini-mode) .settings-page-title,
+body.light-mode:not(.mini-mode) .settings-value,
+body.light-mode:not(.mini-mode) .progress-page-title,
+body.light-mode:not(.mini-mode) .analytics-value,
+body.light-mode:not(.mini-mode) .shop-wallet,
+body.light-mode:not(.mini-mode) .shop-title,
+body.light-mode:not(.mini-mode) .shop-category-title,
+body.light-mode:not(.mini-mode) .shop-item-title,
+body.light-mode:not(.mini-mode) .shop-guide-title,
+body.light-mode:not(.mini-mode) .subscription-cta-text strong,
+body.light-mode:not(.mini-mode) .support-modal-header h2,
+body.light-mode:not(.mini-mode) .support-faq summary,
+body.light-mode:not(.mini-mode) .support-section h3 {
+  color: #000;
+}
+
+body.light-mode:not(.mini-mode) .progress-ring-label {
+  background: rgba(255, 252, 246, 0.95);
+  color: #000;
+}
+
+body.light-mode:not(.mini-mode) .prayer-item .prayer-name,
+body.light-mode:not(.mini-mode) .prayer-item .prayer-time,
+body.light-mode:not(.mini-mode) .carousel-card .carousel-card-name,
+body.light-mode:not(.mini-mode) .carousel-card .carousel-card-time {
+  color: #000;
+}
+
+body.light-mode:not(.mini-mode) .header-btn,
+body.light-mode:not(.mini-mode) .carousel-arrow,
+body.light-mode:not(.mini-mode) .view-toggle-btn,
+body.light-mode:not(.mini-mode) .settings-btn,
+body.light-mode:not(.mini-mode) .settings-btn-full {
+  color: #000;
+}
+
+body.light-mode:not(.mini-mode) .carousel-arrow {
+  background: rgba(255, 252, 246, 0.9);
+  border-color: rgba(245, 166, 35, 0.28);
+  box-shadow: 0 2px 8px rgba(134, 112, 82, 0.12);
+}
+
+body.light-mode:not(.mini-mode) .carousel-arrow:hover {
+  background: rgba(245, 166, 35, 0.16);
+  border-color: rgba(245, 166, 35, 0.55);
+}
+
+body.light-mode:not(.mini-mode) .header-btn:hover {
+  background: rgba(86, 72, 53, 0.1);
+}
+
+body.light-mode:not(.mini-mode) .header-audio-toggle {
+  border: 1px solid rgba(134, 112, 82, 0.24);
+  background: rgba(255, 255, 255, 0.68);
+}
+
+body.light-mode:not(.mini-mode) .header-open-mini-icon,
+body.light-mode:not(.mini-mode) .why-btn-icon {
+  filter: brightness(0) saturate(100%) invert(19%) sepia(10%) saturate(959%)
+    hue-rotate(355deg) brightness(95%) contrast(89%);
+}
+
+body.light-mode:not(.mini-mode) .next-prayer-card,
+body.light-mode:not(.mini-mode) .prayer-item,
+body.light-mode:not(.mini-mode) .carousel-card,
+body.light-mode:not(.mini-mode) .settings-section,
+body.light-mode:not(.mini-mode) .analytics-card,
+body.light-mode:not(.mini-mode) .analytics-weekly,
+body.light-mode:not(.mini-mode) .support-faq,
+body.light-mode:not(.mini-mode) .shop-item,
+body.light-mode:not(.mini-mode) .shop-preview-stand,
+body.light-mode:not(.mini-mode) .shop-points-guide,
+body.light-mode:not(.mini-mode) .support-modal-content,
+body.light-mode:not(.mini-mode) .pricing-modal-content {
+  background-color: rgba(255, 252, 246, 0.74);
+  border-color: rgba(134, 112, 82, 0.2);
+}
+
+body.light-mode:not(.mini-mode) .prayer-item::before,
+body.light-mode:not(.mini-mode) .carousel-card::before {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.42) 100%
+  );
+}
+
+body.light-mode:not(.mini-mode) .prayer-item:hover,
+body.light-mode:not(.mini-mode) .carousel-card.active {
+  border-color: rgba(173, 132, 74, 0.62);
+}
+
+body.light-mode:not(.mini-mode) .prayer-count,
+body.light-mode:not(.mini-mode) #next-prayer-name,
+body.light-mode:not(.mini-mode) .view-toggle-btn.active,
+body.light-mode:not(.mini-mode) .mark-btn,
+body.light-mode:not(.mini-mode) .why-btn {
+  color: #f5a623;
+}
+
+body.light-mode:not(.mini-mode) .mark-btn,
+body.light-mode:not(.mini-mode) .why-btn {
+  background: rgba(168, 105, 44, 0.12);
+  border-color: rgba(168, 105, 44, 0.3);
+}
+
+body.light-mode:not(.mini-mode) .why-popup {
+  background: rgba(255, 252, 246, 0.96);
+  border-color: rgba(245, 166, 35, 0.28);
+  color: #000;
+}
+
+body.light-mode:not(.mini-mode) .page-shop .shop-title,
+body.light-mode:not(.mini-mode) .page-shop .shop-wallet,
+body.light-mode:not(.mini-mode) .page-shop .shop-preview-label,
+body.light-mode:not(.mini-mode) .page-shop .shop-guide-title,
+body.light-mode:not(.mini-mode) .page-shop .shop-guide-list li,
+body.light-mode:not(.mini-mode) .page-shop .shop-guide-list strong,
+body.light-mode:not(.mini-mode) .page-shop .shop-category-title,
+body.light-mode:not(.mini-mode) .page-shop .shop-item-title,
+body.light-mode:not(.mini-mode) .page-shop .shop-item-meta,
+body.light-mode:not(.mini-mode) .page-shop .shop-item .settings-btn {
+  color: #000;
+}
+
+body.light-mode:not(.mini-mode) .bottom-nav,
+body.light-mode:not(.mini-mode) .progress-view-toggle,
+body.light-mode:not(.mini-mode) .analytics-bar-track,
+body.light-mode:not(.mini-mode) .shop-item-icon,
+body.light-mode:not(.mini-mode) .shop-wallet,
+body.light-mode:not(.mini-mode) .support-modal-header {
+  background: rgba(255, 255, 255, 0.6);
+  border-color: rgba(134, 112, 82, 0.2);
+}
+
+body.light-mode:not(.mini-mode) .nav-btn {
+  color: #000;
+}
+
+body.light-mode:not(.mini-mode) .nav-btn.active {
+  color: #000;
+  background: rgba(168, 105, 44, 0.14);
+}
+
+body.light-mode:not(.mini-mode) .settings-select {
+  color: #000;
+  border-color: rgba(134, 112, 82, 0.3);
+  background-color: rgba(255, 255, 255, 0.8);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M6 9l6 6 6-6' stroke='rgba(47,45,42,0.85)' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 0 1px rgba(134, 112, 82, 0.08);
+  color-scheme: light;
+}
+
+body.light-mode:not(.mini-mode) .settings-select:hover {
+  border-color: rgba(173, 132, 74, 0.58);
+  background-color: rgba(255, 255, 255, 0.9);
+}
+
+body.light-mode:not(.mini-mode) .settings-select option {
+  background: #fffaf2;
+  color: #000;
+}
+
+body.light-mode:not(.mini-mode) .settings-switch-slider {
+  background: rgba(78, 63, 45, 0.2);
+  border-color: rgba(101, 83, 61, 0.3);
+}
+
+body.light-mode:not(.mini-mode) .settings-switch-slider::before {
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(77, 60, 41, 0.25);
+}
+
+body.light-mode:not(.mini-mode)
+  .settings-switch
+  input:checked
+  + .settings-switch-slider {
+  background: rgba(168, 105, 44, 0.6);
+  border-color: rgba(168, 105, 44, 0.75);
+}
+
+body.light-mode:not(.mini-mode) .settings-btn {
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(134, 112, 82, 0.2);
+}
+
+body.light-mode:not(.mini-mode) .settings-btn:hover,
+body.light-mode:not(.mini-mode) .settings-btn-full:hover {
+  background: rgba(255, 255, 255, 0.84);
+}
+
+body.light-mode:not(.mini-mode) .settings-btn-primary,
+body.light-mode:not(.mini-mode) .view-toggle-btn.active {
+  background: linear-gradient(135deg, #cf9a56 0%, #b37e3e 100%);
+  border: none;
+  color: #000;
+}
+
+body.light-mode:not(.mini-mode) .settings-plan-badge {
+  background: rgba(179, 126, 62, 0.2);
+  color: #f5a623;
+}
+
+body.light-mode:not(.mini-mode) .mark-btn.marked.unmark-btn,
+body.light-mode:not(.mini-mode) .mark-btn.marked.unmark-sunnah-btn,
+body.light-mode:not(.mini-mode) .progress-ring-label,
+body.light-mode:not(.mini-mode) .header-btn,
+body.light-mode:not(.mini-mode) .carousel-arrow,
+body.light-mode:not(.mini-mode) .support-close-btn {
+  color: #000;
+}
+
+body.light-mode:not(.mini-mode) .progress-ring-bg {
+  stroke: rgba(179, 126, 62, 0.2);
+}
+
+body.light-mode:not(.mini-mode) .progress-ring-fill {
+  stroke: #f5a623;
+}
+
+body.light-mode:not(.mini-mode) .character-circle {
+  background: linear-gradient(
+    135deg,
+    rgba(210, 169, 112, 0.24) 0%,
+    rgba(210, 169, 112, 0.12) 100%
+  );
+  box-shadow: 0 8px 24px rgba(179, 126, 62, 0.24);
+}
+
+body.light-mode:not(.mini-mode) .support-modal,
+body.light-mode:not(.mini-mode) .pricing-modal {
+  background: rgba(55, 41, 28, 0.4);
+}
+
+body.light-mode:not(.mini-mode) .progress-cal-weekday,
+body.light-mode:not(.mini-mode) .progress-cal-date,
+body.light-mode:not(.mini-mode) .progress-cal-meta,
+body.light-mode:not(.mini-mode) .legend-item,
+body.light-mode:not(.mini-mode) .progress-square,
+body.light-mode:not(.mini-mode) .legend-square {
+  color: #000;
+}
+
+body.light-mode:not(.mini-mode) .progress-cal-day {
+  background: rgba(255, 255, 255, 0.75);
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+body.light-mode:not(.mini-mode) .progress-cal-day.none {
+  background: rgba(255, 255, 255, 0.62);
+}
+
+body.light-mode:not(.mini-mode) .progress-cal-day.partial {
+  background: linear-gradient(
+    180deg,
+    rgba(245, 166, 35, 0.26) 0%,
+    rgba(245, 166, 35, 0.14) 100%
+  );
+  border-color: rgba(245, 166, 35, 0.45);
+}
+
+body.light-mode:not(.mini-mode) .progress-cal-day.full {
+  background: linear-gradient(
+    180deg,
+    rgba(245, 166, 35, 0.48) 0%,
+    rgba(245, 166, 35, 0.26) 100%
+  );
+  border-color: rgba(245, 166, 35, 0.72);
+}
+
+body.light-mode:not(.mini-mode) .progress-cal-day.empty {
+  background: transparent;
+  border: 1px dashed rgba(0, 0, 0, 0.08);
+}
+
+body.light-mode:not(.mini-mode) .progress-cal-date {
+  color: #000;
+}
+
+body.light-mode:not(.mini-mode) .progress-cal-meta {
+  color: rgba(0, 0, 0, 0.72);
+}
+
+body.light-mode:not(.mini-mode) .progress-square {
+  background: rgba(0, 0, 0, 0.08);
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+body.light-mode:not(.mini-mode) .progress-square.prayed,
+body.light-mode:not(.mini-mode) .legend-full {
+  background: #f5a623;
+  border-color: #f5a623;
+  box-shadow: 0 0 4px rgba(245, 166, 35, 0.28);
+}
+
+body.light-mode:not(.mini-mode) .legend-none {
+  background: rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
 .progress-prayers-grid.yearly {
   overflow-x: auto;
   padding-bottom: 4px;

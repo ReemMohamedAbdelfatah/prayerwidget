@@ -49,6 +49,8 @@ salawatAudio.addEventListener("ended", () => {
 });
 
 const AUDIO_PREFS_KEY = "audio-preferences";
+const THEME_PREFS_KEY = "theme-preferences";
+const LIGHT_MODE_CLASS = "light-mode";
 const SALAWAT_STATE_KEY = "salawat-reminder-state";
 const SALAWAT_NEXT_TIME_KEY = "salawat-next-time";
 const SALAWAT_STATE_MAX_AGE_MS = 5 * 60 * 1000;
@@ -83,7 +85,9 @@ let currentPrayerTimes = null;
 let currentLocation = null;
 let currentCalculationMethod = null;
 let nextPrayerTimerId = null;
+let miniUpdateTimerId = null;
 let mascotReactionTimeoutId = null;
+let lightModeEnabled = false;
 
 const POSITIVE_MASCOT_REACTIONS = [
   "/assets/animateMascot/blink.svg",
@@ -146,6 +150,61 @@ function syncProgressTabAccessUI() {
       btn.classList.toggle("active", btn.dataset.page === "home");
     });
   }
+}
+
+function loadThemePreferences() {
+  try {
+    const raw = localStorage.getItem(THEME_PREFS_KEY);
+    if (!raw) {
+      lightModeEnabled = false;
+      return;
+    }
+
+    const prefs = JSON.parse(raw);
+    lightModeEnabled = Boolean(prefs.lightModeEnabled);
+  } catch {
+    lightModeEnabled = false;
+  }
+}
+
+function saveThemePreferences() {
+  localStorage.setItem(
+    THEME_PREFS_KEY,
+    JSON.stringify({
+      lightModeEnabled,
+    }),
+  );
+}
+
+function applyThemeMode() {
+  if (isMini) return;
+  document.body.classList.toggle(LIGHT_MODE_CLASS, lightModeEnabled);
+}
+
+function syncThemeSettingsUI() {
+  const lightModeToggle = document.getElementById("light-mode-toggle");
+  if (!lightModeToggle) return;
+  lightModeToggle.checked = Boolean(lightModeEnabled);
+}
+
+function setLightModeEnabled(nextValue) {
+  lightModeEnabled = Boolean(nextValue);
+  applyThemeMode();
+  saveThemePreferences();
+  syncThemeSettingsUI();
+}
+
+function initThemeSettingsUI() {
+  const lightModeToggle = document.getElementById("light-mode-toggle");
+  if (!lightModeToggle) return;
+
+  syncThemeSettingsUI();
+
+  if (lightModeToggle.dataset.bound === "1") return;
+  lightModeToggle.dataset.bound = "1";
+  lightModeToggle.addEventListener("change", () => {
+    setLightModeEnabled(lightModeToggle.checked);
+  });
 }
 
 const SUNNAH_DATA = {
@@ -476,6 +535,9 @@ async function initAuthAndAccountFlow() {
 
 async function initMain() {
   window.logger.info("Main window initialized");
+  loadThemePreferences();
+  applyThemeMode();
+
   // Reset transient cross-window salawat state on app startup.
   persistSalawatState(false);
   syncGuestAccountDefaults();
@@ -539,6 +601,7 @@ async function initMain() {
     ?.addEventListener("click", () => window.electronAPI.toggleMini());
 
   initSalawatSettingsUI();
+  initThemeSettingsUI();
   startSalawatReminderScheduler();
   startSalawatProgressSyncTimer();
   syncAudioToggleUI();
@@ -1810,6 +1873,27 @@ function startPupilFollowTarget(objectId, circleSelector) {
   }
 }
 
+async function updateMiniDisplay() {
+  // Recalculate prayer times to ensure mini overlay stays in sync
+  if (currentLocation && currentCalculationMethod) {
+    const { nextPrayer, nextPrayerTime } = getPrayerTimes(
+      currentLocation.latitude,
+      currentLocation.longitude,
+      currentCalculationMethod,
+      currentLocation.timezone,
+    );
+
+    const miniTitleEl = document.getElementById("mini-title");
+    if (miniTitleEl) miniTitleEl.textContent = `${nextPrayer} After`;
+
+    startCountdown(document.getElementById("mini-count"), nextPrayerTime);
+  }
+
+  // Reschedule the next update
+  if (miniUpdateTimerId) clearTimeout(miniUpdateTimerId);
+  miniUpdateTimerId = setTimeout(() => updateMiniDisplay(), 60000);
+}
+
 async function initMini() {
   window.logger.info("Mini window initialized");
   loadAudioPreferences();
@@ -1818,6 +1902,11 @@ async function initMini() {
 
   const loc = await getInternetLocation();
   const method = guessCalculationMethod(loc.countryCode);
+
+  // Store location and method for periodic updates
+  currentLocation = loc;
+  currentCalculationMethod = method;
+
   const { nextPrayer, nextPrayerTime } = getPrayerTimes(
     loc.latitude,
     loc.longitude,
@@ -1829,6 +1918,10 @@ async function initMini() {
   if (miniTitleEl) miniTitleEl.textContent = `${nextPrayer} After`;
 
   startCountdown(document.getElementById("mini-count"), nextPrayerTime);
+
+  // Start periodic updates for mini overlay
+  if (miniUpdateTimerId) clearTimeout(miniUpdateTimerId);
+  miniUpdateTimerId = setTimeout(() => updateMiniDisplay(), 60000);
 
   document
     .getElementById("btn-open-main")

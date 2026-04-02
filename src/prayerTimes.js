@@ -10,7 +10,12 @@ const PRAYER_LABELS = {
   [adhan.Prayer.Isha]: "Isha",
 };
 
-export function getPrayerTimes(latitude, longitude, method = "MuslimWorldLeague", timezone = null) {
+export function getPrayerTimes(
+  latitude,
+  longitude,
+  method = "MuslimWorldLeague",
+  timezone = null,
+) {
   const now = new Date();
 
   // Get the current date in the location's timezone
@@ -46,7 +51,11 @@ export function getPrayerTimes(latitude, longitude, method = "MuslimWorldLeague"
 
   const next = ordered.find((p) => p.time > now);
   if (next) {
-    return { times, nextPrayer: PRAYER_LABELS[next.key], nextPrayerTime: next.time };
+    return {
+      times,
+      nextPrayer: PRAYER_LABELS[next.key],
+      nextPrayerTime: next.time,
+    };
   }
 
   // after Isha -> tomorrow's Fajr
@@ -63,40 +72,42 @@ export function getPrayerTimes(latitude, longitude, method = "MuslimWorldLeague"
 function getDateInTimezone(date, timezone) {
   try {
     // Get the date/time components in the target timezone
-    const formatter = new Intl.DateTimeFormat('en-US', {
+    const formatter = new Intl.DateTimeFormat("en-US", {
       timeZone: timezone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
     });
 
     const parts = formatter.formatToParts(date);
-    const get = (type) => parts.find(p => p.type === type)?.value;
+    const get = (type) => parts.find((p) => p.type === type)?.value;
 
     // Create a new Date with these components (in local system timezone)
     // This Date will have the "wrong" absolute time, but the right local components for prayer calculation
     return new Date(
-      parseInt(get('year')),
-      parseInt(get('month')) - 1,
-      parseInt(get('day')),
-      parseInt(get('hour')),
-      parseInt(get('minute')),
-      parseInt(get('second'))
+      parseInt(get("year")),
+      parseInt(get("month")) - 1,
+      parseInt(get("day")),
+      parseInt(get("hour")),
+      parseInt(get("minute")),
+      parseInt(get("second")),
     );
   } catch (err) {
     // If timezone is invalid, fall back to system time
-    console.error('Invalid timezone:', timezone, err);
+    console.error("Invalid timezone:", timezone, err);
     return date;
   }
 }
 
 export function formatTime(date) {
   if (!(date instanceof Date) || isNaN(date.getTime())) return "--:--";
-  const h = date.getHours().toString().padStart(2, "0");
-  const m = date.getMinutes().toString().padStart(2, "0");
-  return `${h}:${m}`;
+  return date.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
 }

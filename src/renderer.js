@@ -36,6 +36,10 @@ const coinRewardAudio = new Audio(
 );
 coinRewardAudio.volume = 0.9;
 coinRewardAudio.playbackRate = 1.3;
+const jumuahReminderAudio = new Audio(
+  new URL("../assets/Jum'a.mp3", import.meta.url).href,
+);
+jumuahReminderAudio.volume = 1.0;
 
 // Resume azkar when salawat audio finishes
 salawatAudio.addEventListener("ended", () => {
@@ -72,6 +76,13 @@ let isSalawatPlaying = false;
 let isAthanPlaying = false;
 let athanTimeoutIds = [];
 let athanDateWatcherId = null;
+let jumuahReminderTimeoutId = null;
+let jumuahReminderEnabled = true;
+let lastJumuahReminderDateKey = "";
+let currentPrayerTimes = null;
+let currentLocation = null;
+let currentCalculationMethod = null;
+let nextPrayerTimerId = null;
 
 // Storage key for marked prayers
 const STORAGE_KEY = "marked-prayers";
@@ -466,12 +477,15 @@ async function initMain() {
   );
 
   const method = guessCalculationMethod(loc.countryCode);
+  currentLocation = loc;
+  currentCalculationMethod = method;
   const { times, nextPrayer, nextPrayerTime } = getPrayerTimes(
     loc.latitude,
     loc.longitude,
     method,
     loc.timezone,
   );
+  currentPrayerTimes = times;
 
   // Update dates
   updateDates();
@@ -493,6 +507,7 @@ async function initMain() {
 
   // Schedule athan for all remaining prayers today
   scheduleAthanForAllPrayers(times);
+  scheduleJumuahReminder(times);
   startAthanDailyRescheduler(loc, method);
 
   // Setup hidden button handlers
@@ -575,6 +590,7 @@ function loadAudioPreferences() {
   const raw = localStorage.getItem(AUDIO_PREFS_KEY);
   if (!raw) {
     salawatIntervalMinutes = DEFAULT_SALAWAT_INTERVAL_MINUTES;
+    jumuahReminderEnabled = true;
     applyAudioMuteState();
     return;
   }
@@ -586,10 +602,15 @@ function loadAudioPreferences() {
     salawatIntervalMinutes = normalizeSalawatInterval(
       prefs.salawatIntervalMinutes,
     );
+    jumuahReminderEnabled =
+      prefs.jumuahReminderEnabled === undefined
+        ? true
+        : Boolean(prefs.jumuahReminderEnabled);
   } catch {
     isAthanMuted = false;
     isSalawatMuted = false;
     salawatIntervalMinutes = DEFAULT_SALAWAT_INTERVAL_MINUTES;
+    jumuahReminderEnabled = true;
   }
 
   applyAudioMuteState();
@@ -602,6 +623,7 @@ function saveAudioPreferences() {
       athanMuted: isAthanMuted,
       salawatMuted: isSalawatMuted,
       salawatIntervalMinutes,
+      jumuahReminderEnabled,
     }),
   );
 }
@@ -707,6 +729,64 @@ function setSalawatIntervalMinutes(nextMinutes) {
   if (isMini) startSalawatProgressSyncTimer();
 }
 
+function syncJumuahReminderSettingsUI() {
+  const toggle = document.getElementById("jumuah-reminder-toggle");
+  if (!toggle) return;
+  toggle.checked = Boolean(jumuahReminderEnabled);
+}
+
+function clearJumuahReminderSchedule() {
+  if (jumuahReminderTimeoutId) {
+    clearTimeout(jumuahReminderTimeoutId);
+    jumuahReminderTimeoutId = null;
+  }
+}
+
+function playJumuahReminder() {
+  if (!jumuahReminderEnabled || isMini) return;
+
+  const todayKey = getDateKey();
+  if (lastJumuahReminderDateKey === todayKey) return;
+
+  lastJumuahReminderDateKey = todayKey;
+  jumuahReminderAudio.currentTime = 0;
+  jumuahReminderAudio.play().catch((err) => {
+    window.logger.warn("Failed to play Jumu'ah reminder:", err?.message || err);
+  });
+}
+
+function scheduleJumuahReminder(times) {
+  clearJumuahReminderSchedule();
+  if (!jumuahReminderEnabled || isMini) return;
+
+  const now = new Date();
+  if (now.getDay() !== 4) return; // Thursday
+
+  const asrTime = times?.Asr;
+  if (!(asrTime instanceof Date)) return;
+
+  const reminderAt = new Date(asrTime.getTime() + 60 * 60 * 1000);
+  const delay = reminderAt.getTime() - now.getTime();
+
+  if (delay > 0) {
+    jumuahReminderTimeoutId = setTimeout(() => {
+      playJumuahReminder();
+    }, delay);
+    return;
+  }
+
+  if (delay >= -ATHAN_STARTUP_GRACE_MS) {
+    playJumuahReminder();
+  }
+}
+
+function setJumuahReminderEnabled(nextValue) {
+  jumuahReminderEnabled = Boolean(nextValue);
+  syncJumuahReminderSettingsUI();
+  saveAudioPreferences();
+  scheduleJumuahReminder(currentPrayerTimes);
+}
+
 function getSalawatRemainingTime() {
   if (!nextSalawatTime) return null;
   const diff = nextSalawatTime - new Date();
@@ -719,15 +799,24 @@ function getSalawatRemainingTime() {
 
 function initSalawatSettingsUI() {
   const select = document.getElementById("salawat-interval-select");
+  const jumuahToggle = document.getElementById("jumuah-reminder-toggle");
   if (!select) return;
 
   syncSalawatSettingsUI();
+  syncJumuahReminderSettingsUI();
 
   if (select.dataset.bound === "1") return;
   select.dataset.bound = "1";
   select.addEventListener("change", () => {
     setSalawatIntervalMinutes(select.value);
   });
+
+  if (jumuahToggle && jumuahToggle.dataset.bound !== "1") {
+    jumuahToggle.dataset.bound = "1";
+    jumuahToggle.addEventListener("change", () => {
+      setJumuahReminderEnabled(jumuahToggle.checked);
+    });
+  }
 }
 
 function getRandomAzkar() {
@@ -929,15 +1018,21 @@ function setupAudioPreferencesSync() {
 
     // Store previous interval to detect if it changed
     const previousInterval = salawatIntervalMinutes;
+    const previousJumuahEnabled = jumuahReminderEnabled;
 
     loadAudioPreferences();
     syncAudioToggleUI();
     syncSalawatSettingsUI();
+    syncJumuahReminderSettingsUI();
 
     // Only restart scheduler if the interval itself changed
     // Don't restart for mute/unmute changes to avoid resetting countdown
     if (previousInterval !== salawatIntervalMinutes && !isMini) {
       startSalawatReminderScheduler();
+    }
+
+    if (previousJumuahEnabled !== jumuahReminderEnabled && !isMini) {
+      scheduleJumuahReminder(currentPrayerTimes);
     }
 
     if (isMini) {
@@ -1744,18 +1839,40 @@ function toHijri(date) {
 }
 
 function updateNextPrayer(prayerName, prayerTime) {
+  let nextName = prayerName;
+  let nextTime = prayerTime;
+
+  // Always recompute from current location/method so the countdown never goes stale.
+  if (currentLocation && currentCalculationMethod) {
+    const next = getPrayerTimes(
+      currentLocation.latitude,
+      currentLocation.longitude,
+      currentCalculationMethod,
+      currentLocation.timezone,
+    );
+    currentPrayerTimes = next.times;
+    nextName = next.nextPrayer;
+    nextTime = next.nextPrayerTime;
+  }
+
   const now = new Date();
-  const diff = prayerTime - now;
+  const rawDiff = nextTime instanceof Date ? nextTime - now : 0;
+  const diff = Math.max(0, rawDiff);
 
   const hours = Math.floor(diff / 3600000);
   const minutes = Math.floor((diff % 3600000) / 60000);
 
-  document.getElementById("next-prayer-name").textContent = prayerName;
-  document.getElementById("next-prayer-time").textContent =
-    hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+  const nextPrayerNameEl = document.getElementById("next-prayer-name");
+  const nextPrayerTimeEl = document.getElementById("next-prayer-time");
+  if (nextPrayerNameEl) nextPrayerNameEl.textContent = nextName || "--";
+  if (nextPrayerTimeEl) {
+    nextPrayerTimeEl.textContent =
+      hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+  }
 
-  // Update every minute
-  setTimeout(() => updateNextPrayer(prayerName, prayerTime), 60000);
+  // Keep a single timer instance to avoid stacking updates.
+  if (nextPrayerTimerId) clearTimeout(nextPrayerTimerId);
+  nextPrayerTimerId = setTimeout(() => updateNextPrayer(), 60000);
 }
 
 function populateCarousel(times, nextPrayer) {
@@ -2253,6 +2370,7 @@ function startAthanDailyRescheduler(loc, method) {
       method,
       loc.timezone,
     );
+    currentPrayerTimes = times;
 
     window.logger.info("Day changed - refreshing prayer schedule");
     updateDates();
@@ -2260,5 +2378,6 @@ function startAthanDailyRescheduler(loc, method) {
     renderPrayerList(times);
     populateCarousel(times, nextPrayer);
     scheduleAthanForAllPrayers(times);
+    scheduleJumuahReminder(times);
   }, 30000);
 }

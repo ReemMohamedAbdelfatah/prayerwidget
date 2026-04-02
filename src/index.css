@@ -608,6 +608,27 @@ object.mascot-head {
   opacity: 1;
 }
 
+.mascot-reaction {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: none;
+}
+
+.character-circle.mascot-main.mascot-reaction-active .mascot-reaction {
+  display: block;
+}
+
+.character-circle.mascot-main.mascot-reaction-active .mascot-base,
+.character-circle.mascot-main.mascot-reaction-active .mascot-head,
+.character-circle.mascot-main.mascot-reaction-active #mascot-outfit {
+  display: none !important;
+}
+
 /* ---------------------------
    SECTION HEADERS
 ---------------------------- */

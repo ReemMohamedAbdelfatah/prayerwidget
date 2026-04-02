@@ -83,6 +83,16 @@ let currentPrayerTimes = null;
 let currentLocation = null;
 let currentCalculationMethod = null;
 let nextPrayerTimerId = null;
+let mascotReactionTimeoutId = null;
+
+const POSITIVE_MASCOT_REACTIONS = [
+  "/assets/animateMascot/blink.svg",
+  "/assets/animateMascot/Excited.svg",
+  "/assets/animateMascot/Smiling.svg",
+  "/assets/animateMascot/Welcome.svg",
+];
+const NEGATIVE_MASCOT_REACTION = "/assets/animateMascot/sad.svg";
+const MASCOT_REACTION_DURATION_MS = 3 * 1000;
 
 // Storage key for marked prayers
 const STORAGE_KEY = "marked-prayers";
@@ -259,6 +269,7 @@ function syncGuestAccountDefaults() {
     }
 
     updateSubscriptionUi();
+    syncProgressTabAccessUI();
     return;
   }
 
@@ -1093,6 +1104,55 @@ function applyOutfitLayer(imgEl, equippedOutfitId) {
 
   imgEl.style.display = "block";
   imgEl.src = item.asset;
+}
+
+function clearMascotReaction() {
+  if (mascotReactionTimeoutId) {
+    clearTimeout(mascotReactionTimeoutId);
+    mascotReactionTimeoutId = null;
+  }
+
+  const mascotCircle = document.querySelector(".character-circle.mascot-main");
+  const reactionImg = document.getElementById("mascot-reaction");
+
+  if (reactionImg) {
+    reactionImg.style.display = "none";
+    reactionImg.src = "";
+  }
+
+  if (mascotCircle) {
+    mascotCircle.classList.remove("mascot-reaction-active");
+  }
+
+  // Restore whichever mascot state is currently equipped.
+  applyMascotCustomization();
+}
+
+function triggerMascotReaction(isPositive) {
+  if (isMini) return;
+
+  const mascotCircle = document.querySelector(".character-circle.mascot-main");
+  const reactionImg = document.getElementById("mascot-reaction");
+  if (!mascotCircle || !reactionImg) return;
+
+  if (mascotReactionTimeoutId) {
+    clearTimeout(mascotReactionTimeoutId);
+    mascotReactionTimeoutId = null;
+  }
+
+  const asset = isPositive
+    ? POSITIVE_MASCOT_REACTIONS[
+        Math.floor(Math.random() * POSITIVE_MASCOT_REACTIONS.length)
+      ]
+    : NEGATIVE_MASCOT_REACTION;
+
+  reactionImg.src = asset;
+  reactionImg.style.display = "block";
+  mascotCircle.classList.add("mascot-reaction-active");
+
+  mascotReactionTimeoutId = setTimeout(() => {
+    clearMascotReaction();
+  }, MASCOT_REACTION_DURATION_MS);
 }
 
 function setMainMascotMode(animatedOnly) {
@@ -2143,6 +2203,7 @@ function markPrayer(prayerName) {
       }),
     );
     syncTodayHistory();
+    triggerMascotReaction(true);
   }
 }
 
@@ -2165,6 +2226,7 @@ function unmarkPrayer(prayerName) {
     JSON.stringify({ date: today, prayers: markedPrayers }),
   );
   syncTodayHistory();
+  triggerMascotReaction(false);
 }
 
 function getMarkedSunnah() {
@@ -2192,6 +2254,7 @@ function markSunnah(sunnahId) {
       SUNNAH_STORAGE_KEY,
       JSON.stringify({ date: today, items: marked }),
     );
+    triggerMascotReaction(true);
   }
 }
 
@@ -2202,6 +2265,7 @@ function unmarkSunnah(sunnahId) {
     SUNNAH_STORAGE_KEY,
     JSON.stringify({ date: today, items: marked }),
   );
+  triggerMascotReaction(false);
 }
 
 function updateProgress(options = {}) {

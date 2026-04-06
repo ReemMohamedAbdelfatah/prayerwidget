@@ -1020,6 +1020,12 @@ object.mascot-head {
   color: #f5a623;
 }
 
+.view-toggle-btn.locked,
+.view-toggle-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .progress-analytics {
   margin-bottom: var(--progress-section-gap);
 }
@@ -1437,6 +1443,11 @@ object.mascot-head {
   width: 100%;
   padding: 7px 10px;
   font-size: 12px;
+}
+
+.shop-item .settings-btn[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .shop-item.equipped {

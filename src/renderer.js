@@ -152,6 +152,39 @@ function syncProgressTabAccessUI() {
   }
 }
 
+function canAccessAdvancedAnalytics() {
+  return currentSubscription.tier === "premium";
+}
+
+function syncProgressViewAccessUI() {
+  const canUseAdvancedViews = canAccessAdvancedAnalytics();
+  const toggleButtons = document.querySelectorAll(".view-toggle-btn[data-view]");
+
+  toggleButtons.forEach((btn) => {
+    const view = btn.dataset.view;
+    const isLocked =
+      !canUseAdvancedViews && (view === "monthly" || view === "yearly");
+
+    btn.disabled = isLocked;
+    btn.classList.toggle("locked", isLocked);
+    btn.setAttribute("aria-disabled", isLocked ? "true" : "false");
+    btn.setAttribute(
+      "title",
+      isLocked
+        ? "Upgrade to unlock monthly and yearly analytics"
+        : view || "",
+    );
+  });
+
+  if (!canUseAdvancedViews && currentProgressView !== "weekly") {
+    currentProgressView = "weekly";
+  }
+
+  toggleButtons.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.view === currentProgressView);
+  });
+}
+
 function loadThemePreferences() {
   try {
     const raw = localStorage.getItem(THEME_PREFS_KEY);
@@ -328,23 +361,17 @@ function syncGuestAccountDefaults() {
     }
 
     updateSubscriptionUi();
+    renderShopPage();
     syncProgressTabAccessUI();
+    syncProgressViewAccessUI();
+    renderProgressPage(currentProgressView);
     return;
   }
 
-  const nameValue = userNameEl?.textContent?.trim();
-  if (!nameValue || nameValue.toLowerCase() === "ahmad") {
-    if (userNameEl) userNameEl.textContent = "Guest";
-  }
-
-  const settingsValue = settingsUserEl?.textContent?.trim();
-  if (!settingsValue) {
-    if (settingsUserEl) settingsUserEl.textContent = "Guest";
-  }
-
-  const isGuest =
-    (userNameEl?.textContent?.trim() || "").toLowerCase() === "guest" ||
-    (settingsUserEl?.textContent?.trim() || "").toLowerCase() === "guest";
+  // No authenticated user: always reset account UI to explicit guest state.
+  if (userNameEl) userNameEl.textContent = "Guest";
+  if (settingsUserEl) settingsUserEl.textContent = "Guest";
+  const isGuest = true;
 
   if (accountActionBtn) {
     accountActionBtn.textContent = isGuest
@@ -362,7 +389,10 @@ function syncGuestAccountDefaults() {
   if (renewsDateEl) renewsDateEl.textContent = "—";
 
   updateSubscriptionUi();
+  renderShopPage();
   syncProgressTabAccessUI();
+  syncProgressViewAccessUI();
+  renderProgressPage(currentProgressView);
 }
 
 function updateSubscriptionUi() {
@@ -1322,6 +1352,7 @@ function renderOutfitsGrid(containerId) {
 
   const state = getShopState();
   const outfits = getCatalog();
+  const canUseShopItems = currentSubscription.tier === "premium";
 
   grid.innerHTML = outfits
     .map((item) => {
@@ -1330,13 +1361,19 @@ function renderOutfitsGrid(containerId) {
 
       let buttonLabel = "Buy";
       let action = "buy";
+      let disabled = false;
 
-      if (item.id === "outfit-none") {
+      if (!canUseShopItems) {
+        action = "upgrade";
+        buttonLabel = "Upgrade";
+        disabled = true;
+      } else if (item.id === "outfit-none") {
         action = "equip";
         buttonLabel = "Wear Default";
       } else if (equipped) {
         buttonLabel = "Equipped";
         action = "none";
+        disabled = true;
       } else if (owned) {
         buttonLabel = "Wear";
         action = "equip";
@@ -1351,7 +1388,7 @@ function renderOutfitsGrid(containerId) {
           </div>
           <div class="shop-item-title">${item.name}</div>
           <div class="shop-item-meta">${item.price ? `${item.price} 🪙` : "Free"}</div>
-          <button class="settings-btn" data-action="${action}" data-item-id="${item.id}" ${action === "none" ? "disabled" : ""}>${buttonLabel}</button>
+          <button class="settings-btn" data-action="${action}" data-item-id="${item.id}" ${disabled ? "disabled" : ""}>${buttonLabel}</button>
         </div>
       `;
     })
@@ -1400,7 +1437,8 @@ function initProgressPage() {
   );
   toggleButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
-      currentProgressView = btn.dataset.view || "monthly";
+      if (btn.disabled) return;
+      currentProgressView = btn.dataset.view || "weekly";
       toggleButtons.forEach((b) =>
         b.classList.toggle("active", b.dataset.view === currentProgressView),
       );
@@ -1409,6 +1447,7 @@ function initProgressPage() {
   });
 
   bindProgressSwipeNavigation();
+  syncProgressViewAccessUI();
   renderProgressPage(currentProgressView);
 }
 
@@ -1488,6 +1527,16 @@ function renderProgressPage(view = "monthly") {
   const analyticsEl = document.getElementById("progress-analytics");
   const page = document.querySelector(".page-progress");
   if (!grid || !monthName || !analyticsEl) return;
+
+  const canUseAdvancedViews = canAccessAdvancedAnalytics();
+  const requestedView = view;
+  if (!canUseAdvancedViews && (requestedView === "monthly" || requestedView === "yearly")) {
+    view = "weekly";
+  }
+  if (currentProgressView !== view) {
+    currentProgressView = view;
+  }
+  syncProgressViewAccessUI();
 
   const daysBack = view === "weekly" ? 7 : view === "yearly" ? 365 : 30;
   const history = getPrayerHistory();

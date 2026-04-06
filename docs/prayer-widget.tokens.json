@@ -1,0 +1,341 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "color": {
+    "bg": {
+      "app": {
+        "$value": "{color.gradient.app}",
+        "$type": "color"
+      },
+      "card": {
+        "$value": "rgba(255, 255, 255, 0.08)",
+        "$type": "color"
+      },
+      "cardSubtle": {
+        "$value": "rgba(255, 255, 255, 0.06)",
+        "$type": "color"
+      },
+      "cardSoft": {
+        "$value": "rgba(255, 255, 255, 0.04)",
+        "$type": "color"
+      },
+      "overlayDark": {
+        "$value": "rgba(0, 0, 0, 0.6)",
+        "$type": "color"
+      },
+      "overlayStrong": {
+        "$value": "rgba(0, 0, 0, 0.7)",
+        "$type": "color"
+      },
+      "mini": {
+        "$value": "#d9d5c8",
+        "$type": "color"
+      }
+    },
+    "text": {
+      "primary": {
+        "$value": "#ffffff",
+        "$type": "color"
+      },
+      "secondary": {
+        "$value": "rgba(255, 255, 255, 0.7)",
+        "$type": "color"
+      },
+      "muted": {
+        "$value": "rgba(255, 255, 255, 0.6)",
+        "$type": "color"
+      },
+      "inverse": {
+        "$value": "#2d3131",
+        "$type": "color"
+      }
+    },
+    "accent": {
+      "orange": {
+        "$value": "#f5a623",
+        "$type": "color"
+      },
+      "blue": {
+        "$value": "#4a90e2",
+        "$type": "color"
+      },
+      "blueStrong": {
+        "$value": "#357abd",
+        "$type": "color"
+      },
+      "green": {
+        "$value": "#4caf50",
+        "$type": "color"
+      },
+      "red": {
+        "$value": "#e57373",
+        "$type": "color"
+      }
+    },
+    "border": {
+      "card": {
+        "$value": "rgba(255, 255, 255, 0.1)",
+        "$type": "color"
+      },
+      "cardStrong": {
+        "$value": "rgba(255, 255, 255, 0.25)",
+        "$type": "color"
+      },
+      "input": {
+        "$value": "rgba(255, 255, 255, 0.15)",
+        "$type": "color"
+      },
+      "inverse": {
+        "$value": "rgba(30, 31, 33, 0.16)",
+        "$type": "color"
+      }
+    },
+    "gradient": {
+      "app": {
+        "$value": "linear-gradient(180deg, #1a2332 0%, #2d3e52 100%)",
+        "$type": "gradient"
+      },
+      "cardOverlay": {
+        "$value": "linear-gradient(135deg, rgba(26, 35, 50, 0.35) 0%, rgba(45, 62, 82, 0.4) 100%)",
+        "$type": "gradient"
+      },
+      "cardOverlayStrong": {
+        "$value": "linear-gradient(135deg, rgba(26, 35, 50, 0.75) 0%, rgba(45, 62, 82, 0.8) 100%)",
+        "$type": "gradient"
+      },
+      "cardOverlaySoft": {
+        "$value": "linear-gradient(135deg, rgba(26, 35, 50, 0.25) 0%, rgba(45, 62, 82, 0.3) 100%)",
+        "$type": "gradient"
+      },
+      "accentBlue": {
+        "$value": "linear-gradient(135deg, #4a90e2 0%, #357abd 100%)",
+        "$type": "gradient"
+      },
+      "pricingGlow": {
+        "$value": "linear-gradient(135deg, rgba(91, 138, 245, 0.18) 0%, rgba(245, 166, 35, 0.14) 100%)",
+        "$type": "gradient"
+      }
+    }
+  },
+  "font": {
+    "family": {
+      "base": {
+        "$value": "Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
+        "$type": "fontFamily"
+      },
+      "miniTitle": {
+        "$value": "Georgia, Times New Roman, serif",
+        "$type": "fontFamily"
+      },
+      "shop": {
+        "$value": "Segoe UI, Arial, sans-serif",
+        "$type": "fontFamily"
+      }
+    }
+  },
+  "text": {
+    "display": {
+      "lg": {
+        "$value": {
+          "fontFamily": "{font.family.base}",
+          "fontSize": 32,
+          "fontWeight": 800,
+          "lineHeight": 1
+        },
+        "$type": "typography"
+      }
+    },
+    "heading": {
+      "xl": {
+        "$value": {
+          "fontFamily": "{font.family.base}",
+          "fontSize": 24,
+          "fontWeight": 700,
+          "lineHeight": 1
+        },
+        "$type": "typography"
+      },
+      "lg": {
+        "$value": {
+          "fontFamily": "{font.family.base}",
+          "fontSize": 22,
+          "fontWeight": 700,
+          "lineHeight": 1
+        },
+        "$type": "typography"
+      },
+      "md": {
+        "$value": {
+          "fontFamily": "{font.family.base}",
+          "fontSize": 18,
+          "fontWeight": 600,
+          "lineHeight": 1
+        },
+        "$type": "typography"
+      }
+    },
+    "body": {
+      "lg": {
+        "$value": {
+          "fontFamily": "{font.family.base}",
+          "fontSize": 15,
+          "fontWeight": 600,
+          "lineHeight": 1.4
+        },
+        "$type": "typography"
+      },
+      "md": {
+        "$value": {
+          "fontFamily": "{font.family.base}",
+          "fontSize": 13,
+          "fontWeight": 500,
+          "lineHeight": 1.5
+        },
+        "$type": "typography"
+      },
+      "sm": {
+        "$value": {
+          "fontFamily": "{font.family.base}",
+          "fontSize": 11,
+          "fontWeight": 500,
+          "lineHeight": 1.4
+        },
+        "$type": "typography"
+      }
+    },
+    "mini": {
+      "lg": {
+        "$value": {
+          "fontFamily": "{font.family.miniTitle}",
+          "fontSize": 28,
+          "fontWeight": 600,
+          "lineHeight": 1
+        },
+        "$type": "typography"
+      }
+    }
+  },
+  "space": {
+    "1": {
+      "$value": 4,
+      "$type": "spacing"
+    },
+    "2": {
+      "$value": 8,
+      "$type": "spacing"
+    },
+    "3": {
+      "$value": 10,
+      "$type": "spacing"
+    },
+    "4": {
+      "$value": 12,
+      "$type": "spacing"
+    },
+    "5": {
+      "$value": 14,
+      "$type": "spacing"
+    },
+    "6": {
+      "$value": 16,
+      "$type": "spacing"
+    },
+    "7": {
+      "$value": 20,
+      "$type": "spacing"
+    },
+    "8": {
+      "$value": 24,
+      "$type": "spacing"
+    },
+    "9": {
+      "$value": 28,
+      "$type": "spacing"
+    },
+    "10": {
+      "$value": 32,
+      "$type": "spacing"
+    }
+  },
+  "radius": {
+    "sm": {
+      "$value": 8,
+      "$type": "borderRadius"
+    },
+    "md": {
+      "$value": 10,
+      "$type": "borderRadius"
+    },
+    "lg": {
+      "$value": 12,
+      "$type": "borderRadius"
+    },
+    "xl": {
+      "$value": 14,
+      "$type": "borderRadius"
+    },
+    "2xl": {
+      "$value": 16,
+      "$type": "borderRadius"
+    },
+    "3xl": {
+      "$value": 20,
+      "$type": "borderRadius"
+    },
+    "pill": {
+      "$value": 999,
+      "$type": "borderRadius"
+    },
+    "round": {
+      "$value": "50%",
+      "$type": "borderRadius"
+    }
+  },
+  "shadow": {
+    "glass": {
+      "$value": "0 8px 24px rgba(0, 0, 0, 0.18)",
+      "$type": "boxShadow"
+    },
+    "overlay": {
+      "$value": "0 16px 36px rgba(0, 0, 0, 0.36)",
+      "$type": "boxShadow"
+    },
+    "insetLight": {
+      "$value": "inset 0 1px 0 rgba(255, 255, 255, 0.25)",
+      "$type": "boxShadow"
+    },
+    "glowOrange": {
+      "$value": "0 8px 24px rgba(245, 166, 35, 0.2)",
+      "$type": "boxShadow"
+    },
+    "glowBlue": {
+      "$value": "0 0 30px rgba(74, 144, 226, 0.1)",
+      "$type": "boxShadow"
+    },
+    "glowPurple": {
+      "$value": "0 0 8px rgba(169, 136, 227, 0.4)",
+      "$type": "boxShadow"
+    }
+  },
+  "motion": {
+    "fadeIn": {
+      "$value": "0.6s ease",
+      "$type": "duration"
+    },
+    "popupIn": {
+      "$value": "0.2s ease",
+      "$type": "duration"
+    },
+    "standard": {
+      "$value": "0.2s ease",
+      "$type": "duration"
+    },
+    "cardTransition": {
+      "$value": "0.3s ease",
+      "$type": "duration"
+    },
+    "ring": {
+      "$value": "0.6s ease",
+      "$type": "duration"
+    }
+  }
+}

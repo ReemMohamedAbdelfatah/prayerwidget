@@ -1023,7 +1023,7 @@ object.mascot-head {
 .view-toggle-btn.locked,
 .view-toggle-btn:disabled {
   opacity: 0.5;
-  cursor: not-allowed;
+  cursor: pointer;
 }
 
 .progress-analytics {

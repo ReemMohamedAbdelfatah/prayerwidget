@@ -156,23 +156,28 @@ function canAccessAdvancedAnalytics() {
   return currentSubscription.tier === "premium";
 }
 
+function openUpgradeModal() {
+  const modal = document.getElementById("pricing-modal");
+  if (modal) modal.style.display = "flex";
+}
+
 function syncProgressViewAccessUI() {
   const canUseAdvancedViews = canAccessAdvancedAnalytics();
-  const toggleButtons = document.querySelectorAll(".view-toggle-btn[data-view]");
+  const toggleButtons = document.querySelectorAll(
+    ".view-toggle-btn[data-view]",
+  );
 
   toggleButtons.forEach((btn) => {
     const view = btn.dataset.view;
     const isLocked =
       !canUseAdvancedViews && (view === "monthly" || view === "yearly");
 
-    btn.disabled = isLocked;
     btn.classList.toggle("locked", isLocked);
     btn.setAttribute("aria-disabled", isLocked ? "true" : "false");
+    btn.dataset.locked = isLocked ? "1" : "0";
     btn.setAttribute(
       "title",
-      isLocked
-        ? "Upgrade to unlock monthly and yearly analytics"
-        : view || "",
+      isLocked ? "Upgrade to unlock monthly and yearly analytics" : view || "",
     );
   });
 
@@ -1437,7 +1442,10 @@ function initProgressPage() {
   );
   toggleButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (btn.disabled) return;
+      if (btn.dataset.locked === "1") {
+        openUpgradeModal();
+        return;
+      }
       currentProgressView = btn.dataset.view || "weekly";
       toggleButtons.forEach((b) =>
         b.classList.toggle("active", b.dataset.view === currentProgressView),
@@ -1530,7 +1538,10 @@ function renderProgressPage(view = "monthly") {
 
   const canUseAdvancedViews = canAccessAdvancedAnalytics();
   const requestedView = view;
-  if (!canUseAdvancedViews && (requestedView === "monthly" || requestedView === "yearly")) {
+  if (
+    !canUseAdvancedViews &&
+    (requestedView === "monthly" || requestedView === "yearly")
+  ) {
     view = "weekly";
   }
   if (currentProgressView !== view) {

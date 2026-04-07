@@ -323,11 +323,16 @@ if (isMini) {
 
 function syncGuestAccountDefaults() {
   const userNameEl = document.getElementById("user-name");
+  const userLocationEl = document.getElementById("user-location");
   const settingsUserEl = document.getElementById("settings-user-email");
   const accountActionBtn = document.getElementById("btn-sign-out");
   const planEl = document.getElementById("settings-plan");
   const renewsRowEl = document.getElementById("settings-renews-row");
   const renewsDateEl = document.getElementById("settings-renews-date");
+
+  if (userLocationEl) {
+    userLocationEl.textContent = formatLocationLine(currentLocation);
+  }
 
   if (currentAuthUser) {
     const displayName =
@@ -398,6 +403,31 @@ function syncGuestAccountDefaults() {
   syncProgressTabAccessUI();
   syncProgressViewAccessUI();
   renderProgressPage(currentProgressView);
+}
+
+function formatLocationLine(loc) {
+  if (!loc) return "Your Location is Loading...";
+
+  const city = String(loc.city || "").trim();
+  const countryCode = String(loc.countryCode || "").trim();
+  const countryName = getCountryDisplayName(countryCode);
+  const locationLabel =
+    city && countryName
+      ? `${city}, ${countryName}`
+      : city || countryName || "Unknown";
+
+  return `Your Location is ${locationLabel}`;
+}
+
+function getCountryDisplayName(countryCode) {
+  if (!countryCode) return "";
+
+  try {
+    const displayNames = new Intl.DisplayNames(["en"], { type: "region" });
+    return displayNames.of(countryCode.toUpperCase()) || countryCode;
+  } catch {
+    return countryCode;
+  }
 }
 
 function updateSubscriptionUi() {
@@ -586,6 +616,10 @@ async function initMain() {
 
   const method = guessCalculationMethod(loc.countryCode);
   currentLocation = loc;
+  const userLocationEl = document.getElementById("user-location");
+  if (userLocationEl) {
+    userLocationEl.textContent = formatLocationLine(currentLocation);
+  }
   currentCalculationMethod = method;
   const { times, nextPrayer, nextPrayerTime } = getPrayerTimes(
     loc.latitude,
@@ -2191,7 +2225,7 @@ function renderPrayerList(times) {
       <div class="prayer-action">
         <button class="why-btn" aria-label="Why this prayer?">
           <img
-            src="/assets/icons/info.svg"
+            src="./assets/icons/info.svg"
             alt=""
             aria-hidden="true"
             class="why-btn-icon"
@@ -2285,7 +2319,7 @@ function buildSunnahItem(s, isPast, canUnmark, markedSunnah, times) {
     <div class="sunnah-action">
       <button class="why-btn" aria-label="Why this sunnah?">
         <img
-          src="/assets/icons/info.svg"
+          src="./assets/icons/info.svg"
           alt=""
           aria-hidden="true"
           class="why-btn-icon"

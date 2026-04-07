@@ -90,12 +90,12 @@ let mascotReactionTimeoutId = null;
 let lightModeEnabled = false;
 
 const POSITIVE_MASCOT_REACTIONS = [
-  "/assets/animateMascot/blink.svg",
-  "/assets/animateMascot/Excited.svg",
-  "/assets/animateMascot/Smiling.svg",
-  "/assets/animateMascot/Welcome.svg",
+  "./assets/animateMascot/blink.svg",
+  "./assets/animateMascot/Excited.svg",
+  "./assets/animateMascot/Smiling.svg",
+  "./assets/animateMascot/Welcome.svg",
 ];
-const NEGATIVE_MASCOT_REACTION = "/assets/animateMascot/sad.svg";
+const NEGATIVE_MASCOT_REACTION = "./assets/animateMascot/sad.svg";
 const MASCOT_REACTION_DURATION_MS = 3 * 1000;
 
 // Storage key for marked prayers

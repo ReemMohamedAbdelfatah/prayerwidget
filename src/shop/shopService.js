@@ -56,7 +56,7 @@ const LEGACY_ITEM_TO_OUTFIT = {
 
 function defaultState() {
   return {
-    wallet: 160,
+    wallet: 0,
     owned: ["outfit-none"],
     equippedOutfit: "outfit-none",
   };
@@ -91,7 +91,7 @@ function readState() {
 
     const owned = normalizeOwned(parsed.owned);
     return {
-      wallet: Number.isFinite(parsed.wallet) ? parsed.wallet : 160,
+      wallet: Number.isFinite(parsed.wallet) ? parsed.wallet : 0,
       owned,
       equippedOutfit: normalizeEquipped(parsed, owned),
     };

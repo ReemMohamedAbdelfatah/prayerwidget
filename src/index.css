@@ -2203,8 +2203,8 @@ body.light-mode:not(.mini-mode) .legend-none {
 }
 
 .nav-icon-shop {
-  -webkit-mask-image: url("../assets/icons/storefront.svg");
-  mask-image: url("../assets/icons/storefront.svg");
+  -webkit-mask-image: url("../icons/storefront.svg");
+  mask-image: url("../icons/storefront.svg");
 }
 
 .nav-btn:hover {

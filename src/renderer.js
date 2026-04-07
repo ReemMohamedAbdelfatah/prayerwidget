@@ -90,12 +90,12 @@ let mascotReactionTimeoutId = null;
 let lightModeEnabled = false;
 
 const POSITIVE_MASCOT_REACTIONS = [
-  "./assets/animateMascot/blink.svg",
-  "./assets/animateMascot/Excited.svg",
-  "./assets/animateMascot/Smiling.svg",
-  "./assets/animateMascot/Welcome.svg",
+  "./animateMascot/blink.svg",
+  "./animateMascot/Excited.svg",
+  "./animateMascot/Smiling.svg",
+  "./animateMascot/Welcome.svg",
 ];
-const NEGATIVE_MASCOT_REACTION = "./assets/animateMascot/sad.svg";
+const NEGATIVE_MASCOT_REACTION = "./animateMascot/sad.svg";
 const MASCOT_REACTION_DURATION_MS = 3 * 1000;
 
 // Storage key for marked prayers
@@ -2225,7 +2225,7 @@ function renderPrayerList(times) {
       <div class="prayer-action">
         <button class="why-btn" aria-label="Why this prayer?">
           <img
-            src="./assets/icons/info.svg"
+            src="./icons/info.svg"
             alt=""
             aria-hidden="true"
             class="why-btn-icon"
@@ -2319,7 +2319,7 @@ function buildSunnahItem(s, isPast, canUnmark, markedSunnah, times) {
     <div class="sunnah-action">
       <button class="why-btn" aria-label="Why this sunnah?">
         <img
-          src="./assets/icons/info.svg"
+          src="./icons/info.svg"
           alt=""
           aria-hidden="true"
           class="why-btn-icon"

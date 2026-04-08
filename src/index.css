@@ -17,18 +17,10 @@ body {
   background: linear-gradient(180deg, #1a2332 0%, #2d3e52 100%);
   -webkit-font-smoothing: antialiased;
   color: #ffffff;
-  opacity: 0;
-  animation: fadeIn 0.6s ease forwards;
 }
 
 body.mini-mode {
   background: transparent;
-}
-
-@keyframes fadeIn {
-  to {
-    opacity: 1;
-  }
 }
 
 /* ---------------------------

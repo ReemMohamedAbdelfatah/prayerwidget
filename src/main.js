@@ -10,6 +10,7 @@ import {
   shell,
   screen,
 } from "electron";
+import fs from "node:fs";
 import path from "node:path";
 import { setupLogging } from "./logger.js";
 
@@ -39,9 +40,20 @@ const logger = setupLogging(isDev);
 
 // ------------------ ICON PATH ------------------
 function getIconPath() {
-  return isDev
-    ? path.join(process.cwd(), "assets/logo/logo.png")
-    : path.join(process.resourcesPath, "app/assets/logo/logo.png");
+  const candidates = isDev
+    ? [path.join(process.cwd(), "assets/logo/logo.png")]
+    : [
+        path.join(
+          process.resourcesPath,
+          "app.asar/.vite/renderer/main_window/logo/logo.png",
+        ),
+        path.join(
+          process.resourcesPath,
+          "app/.vite/renderer/main_window/logo/logo.png",
+        ),
+      ];
+
+  return candidates.find((iconPath) => iconPath && fs.existsSync(iconPath));
 }
 
 // ------------------ WINDOWS ------------------

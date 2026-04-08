@@ -62,6 +62,15 @@ function defaultState() {
   };
 }
 
+function normalizeState(parsed) {
+  const owned = normalizeOwned(parsed?.owned);
+  return {
+    wallet: Number.isFinite(parsed?.wallet) ? Math.max(0, parsed.wallet) : 0,
+    owned,
+    equippedOutfit: normalizeEquipped(parsed, owned),
+  };
+}
+
 function normalizeOwned(ids) {
   const mapped = (Array.isArray(ids) ? ids : [])
     .map((id) => LEGACY_ITEM_TO_OUTFIT[id] || id)
@@ -89,12 +98,7 @@ function readState() {
     const parsed = JSON.parse(localStorage.getItem(SHOP_KEY) || "null");
     if (!parsed) return defaultState();
 
-    const owned = normalizeOwned(parsed.owned);
-    return {
-      wallet: Number.isFinite(parsed.wallet) ? parsed.wallet : 0,
-      owned,
-      equippedOutfit: normalizeEquipped(parsed, owned),
-    };
+    return normalizeState(parsed);
   } catch {
     return defaultState();
   }
@@ -112,6 +116,12 @@ export function getShopState() {
   const state = readState();
   writeState(state);
   return state;
+}
+
+export function setShopState(state) {
+  const normalized = normalizeState(state);
+  writeState(normalized);
+  return normalized;
 }
 
 export function isOwned(itemId) {

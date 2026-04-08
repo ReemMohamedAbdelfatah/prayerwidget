@@ -3,11 +3,13 @@ import { getInternetLocation, guessCalculationMethod } from "./location.js";
 import {
   getCatalog,
   getShopState,
+  setShopState,
   buyItem,
   equipItem,
   awardCoinsForProgress,
   getDailyRewardSummary,
 } from "./shop/shopService.js";
+import { fetchShopState, upsertShopState } from "./shop/shopSyncService.js";
 import { initAuth, handleSignOut, showAuthLogin } from "./auth/authUI.js";
 import { syncDailyProgress } from "./progress/progressSyncService.js";
 import {
@@ -102,6 +104,7 @@ const MASCOT_REACTION_DURATION_MS = 3 * 1000;
 const STORAGE_KEY = "marked-prayers";
 const SUNNAH_STORAGE_KEY = "marked-sunnah";
 const HISTORY_KEY = "prayer-history";
+const SHOP_MIGRATION_KEY_PREFIX = "shop-state-migrated";
 const PRAYER_NAMES = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
 const ATHAN_STARTUP_GRACE_MS = 2 * 60 * 1000;
 let currentProgressView = "monthly";
@@ -115,6 +118,7 @@ let currentSubscription = {
   stripeCustomerId: null,
 };
 let progressSyncTimeoutId = null;
+let shopSyncTimeoutId = null;
 let authFlowInitialized = false;
 
 function isGuestUser() {
@@ -583,6 +587,66 @@ function queueDailyProgressSync() {
   }, 350);
 }
 
+function queueShopStateSync() {
+  if (!currentAuthUser?.id) return;
+
+  if (shopSyncTimeoutId) {
+    clearTimeout(shopSyncTimeoutId);
+  }
+
+  shopSyncTimeoutId = setTimeout(async () => {
+    await upsertShopState(currentAuthUser.id, getShopState());
+  }, 350);
+}
+
+async function hydrateShopStateForCurrentUser() {
+  if (!currentAuthUser?.id) return;
+
+  const migrationKey = `${SHOP_MIGRATION_KEY_PREFIX}:${currentAuthUser.id}`;
+  const isMigrated = localStorage.getItem(migrationKey) === "1";
+  const localState = getShopState();
+  const remoteState = await fetchShopState(currentAuthUser.id);
+
+  if (!remoteState) {
+    // First cloud record: seed from local state so existing users keep progress.
+    await upsertShopState(currentAuthUser.id, localState);
+    localStorage.setItem(migrationKey, "1");
+    renderShopPage();
+    return;
+  }
+
+  if (!isMigrated) {
+    const localOwned = Array.isArray(localState.owned) ? localState.owned : [];
+    const remoteOwned = Array.isArray(remoteState.owned)
+      ? remoteState.owned
+      : [];
+    const mergedOwned = [
+      ...new Set(["outfit-none", ...remoteOwned, ...localOwned]),
+    ];
+
+    const mergedState = {
+      wallet: Math.max(
+        Number(localState.wallet) || 0,
+        Number(remoteState.wallet) || 0,
+      ),
+      owned: mergedOwned,
+      equippedOutfit: mergedOwned.includes(localState.equippedOutfit)
+        ? localState.equippedOutfit
+        : remoteState.equippedOutfit,
+    };
+
+    setShopState(mergedState);
+    await upsertShopState(currentAuthUser.id, mergedState);
+    localStorage.setItem(migrationKey, "1");
+    renderShopPage();
+    return;
+  }
+
+  setShopState(remoteState);
+
+  renderShopPage();
+}
+
 async function initAuthAndAccountFlow() {
   if (authFlowInitialized) return;
   authFlowInitialized = true;
@@ -595,6 +659,16 @@ async function initAuthAndAccountFlow() {
     currentAuthUser = user || null;
     await refreshSubscriptionState();
     queueDailyProgressSync();
+
+    if (!currentAuthUser) {
+      if (shopSyncTimeoutId) {
+        clearTimeout(shopSyncTimeoutId);
+        shopSyncTimeoutId = null;
+      }
+      return;
+    }
+
+    await hydrateShopStateForCurrentUser();
   });
 }
 
@@ -1382,7 +1456,10 @@ function applyMascotCustomization() {
   }
 
   const walletEl = document.getElementById("shop-wallet");
-  if (walletEl) walletEl.textContent = `Balance: ${state.wallet} 🪙`;
+  if (walletEl) {
+    const visibleWallet = isGuestUser() ? 0 : state.wallet;
+    walletEl.textContent = `Balance: ${visibleWallet} 🪙`;
+  }
 }
 
 function renderOutfitsGrid(containerId) {
@@ -1453,6 +1530,8 @@ function renderOutfitsGrid(containerId) {
           return;
         }
       }
+
+      queueShopStateSync();
 
       renderShopPage();
       applyMascotCustomization();
@@ -2470,6 +2549,7 @@ function updateProgress(options = {}) {
     markedPrayers.length,
     markedSunnah.length,
   );
+  queueShopStateSync();
   const walletDelta = Math.max(0, updatedShopState.wallet - prevWallet);
 
   if (playSoundOnReward && walletDelta > 0) {

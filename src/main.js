@@ -61,6 +61,20 @@ let mainWindow = null;
 let miniWindow = null;
 let tray = null;
 
+function configureWindowsStartupLaunch() {
+  // Enable startup only for installed Windows builds.
+  if (process.platform !== "win32" || isDev) return;
+
+  try {
+    app.setLoginItemSettings({
+      openAtLogin: true,
+      path: process.execPath,
+    });
+  } catch (error) {
+    logger.warn("Unable to configure startup launch", error);
+  }
+}
+
 // ------------------ MAIN WINDOW ------------------
 function createMainWindow() {
   const devServerUrl = getDevServerUrl();
@@ -234,6 +248,8 @@ ipcMain.handle("open-external", (event, url) => {
 
 // ------------------ APP READY ------------------
 app.whenReady().then(() => {
+  configureWindowsStartupLaunch();
+
   session.defaultSession.setPermissionRequestHandler(
     (wc, permission, callback) => {
       if (permission === "geolocation") return callback(true);

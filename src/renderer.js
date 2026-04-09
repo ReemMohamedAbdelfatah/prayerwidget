@@ -310,6 +310,8 @@ const PRAYER_WHY = {
 
 function mountTemplate(id) {
   const target = document.getElementById("app");
+  if (!target) return;
+  target.classList.remove("startup-loading");
   target.innerHTML = document.getElementById(id)?.innerHTML || "";
 }
 
@@ -1966,10 +1968,16 @@ function startMascotAnimation() {
 
 let celebrateTimer = null;
 
-function celebrateMark() {
-  // Scroll up to the mascot area
+function scrollToMascotArea() {
   const circle = document.querySelector(".character-circle");
   if (circle) circle.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function celebrateMark() {
+  // Scroll up to the mascot area
+  scrollToMascotArea();
+
+  const circle = document.querySelector(".character-circle");
 
   // Show celebration emoji
   const emoji = document.createElement("div");
@@ -2274,7 +2282,8 @@ function renderPrayerList(times) {
     const isMarked = markedPrayers.includes(prayer);
     const nextPrayerKey = prayerKeys[idx + 1];
     const nextPrayerTime = nextPrayerKey ? times[nextPrayerKey] : null;
-    const canUnmark = isMarked && (!nextPrayerTime || nextPrayerTime > now);
+    const isWithinUnmarkWindow = !nextPrayerTime || nextPrayerTime > now;
+    const canUnmarkPrayer = isMarked && isWithinUnmarkWindow;
     const sunnahs = SUNNAH_DATA[prayer] || [];
     const beforeSunnahs = sunnahs.filter((s) => s.position === "before");
     const afterSunnahs = sunnahs.filter((s) => s.position === "after");
@@ -2282,7 +2291,7 @@ function renderPrayerList(times) {
     // Render "before" sunnah sub-items
     beforeSunnahs.forEach((s) => {
       prayerListEl.appendChild(
-        buildSunnahItem(s, isPast, canUnmark, markedSunnah, times),
+        buildSunnahItem(s, isPast, isWithinUnmarkWindow, markedSunnah, times),
       );
     });
 
@@ -2328,7 +2337,7 @@ function renderPrayerList(times) {
     if (isPast || isMarked) {
       prayerItem.style.cursor = "pointer";
       prayerItem.addEventListener("click", () => {
-        if (isMarked && canUnmark) {
+        if (isMarked && canUnmarkPrayer) {
           unmarkPrayer(prayer);
         } else if (!isMarked && isPast) {
           markPrayer(prayer);
@@ -2344,7 +2353,7 @@ function renderPrayerList(times) {
     // Render "after" sunnah sub-items
     afterSunnahs.forEach((s) => {
       prayerListEl.appendChild(
-        buildSunnahItem(s, isPast, canUnmark, markedSunnah, times),
+        buildSunnahItem(s, isPast, isWithinUnmarkWindow, markedSunnah, times),
       );
     });
   });
@@ -2381,7 +2390,7 @@ function showWhyPopup(text, anchorBtn) {
   setTimeout(() => document.addEventListener("click", closeHandler), 0);
 }
 
-function buildSunnahItem(s, isPast, canUnmark, markedSunnah, times) {
+function buildSunnahItem(s, isPast, isWithinUnmarkWindow, markedSunnah, times) {
   const isMarked = markedSunnah.includes(s.id);
   const item = document.createElement("div");
   item.className = `sunnah-item${!isPast && !isMarked ? " sunnah-item-dimmed" : ""}`;
@@ -2420,7 +2429,7 @@ function buildSunnahItem(s, isPast, canUnmark, markedSunnah, times) {
   if (isPast || isMarked) {
     item.style.cursor = "pointer";
     item.addEventListener("click", () => {
-      if (isMarked && canUnmark) {
+      if (isMarked && isWithinUnmarkWindow) {
         unmarkSunnah(s.id);
       } else if (!isMarked && isPast) {
         markSunnah(s.id);
@@ -2491,6 +2500,7 @@ function unmarkPrayer(prayerName) {
     STORAGE_KEY,
     JSON.stringify({ date: today, prayers: markedPrayers }),
   );
+  scrollToMascotArea();
   syncTodayHistory();
   triggerMascotReaction(false);
 }
@@ -2531,6 +2541,7 @@ function unmarkSunnah(sunnahId) {
     SUNNAH_STORAGE_KEY,
     JSON.stringify({ date: today, items: marked }),
   );
+  scrollToMascotArea();
   triggerMascotReaction(false);
 }
 

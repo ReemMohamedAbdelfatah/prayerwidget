@@ -817,6 +817,9 @@ function applyLanguageUI() {
   } else {
     syncGuestAccountDefaults();
     updateNextPrayer();
+    if (currentPrayerTimes) {
+      renderPrayerList(currentPrayerTimes);
+    }
     updateProgress();
   }
 }

@@ -52,7 +52,10 @@ salawatAudio.addEventListener("ended", () => {
 
 const AUDIO_PREFS_KEY = "audio-preferences";
 const THEME_PREFS_KEY = "theme-preferences";
+const LANGUAGE_PREFS_KEY = "language-preferences";
 const LIGHT_MODE_CLASS = "light-mode";
+const LANG_EN = "en";
+const LANG_AR = "ar";
 const SALAWAT_STATE_KEY = "salawat-reminder-state";
 const SALAWAT_NEXT_TIME_KEY = "salawat-next-time";
 const SALAWAT_STATE_MAX_AGE_MS = 5 * 60 * 1000;
@@ -90,6 +93,216 @@ let nextPrayerTimerId = null;
 let miniUpdateTimerId = null;
 let mascotReactionTimeoutId = null;
 let lightModeEnabled = false;
+let rerenderCarousel = null;
+let currentLanguage = LANG_EN;
+let languagePrefsSyncBound = false;
+
+const PRAYER_NAME_TRANSLATIONS = {
+  [LANG_EN]: {
+    Fajr: "Fajr",
+    Dhuhr: "Dhuhr",
+    Asr: "Asr",
+    Maghrib: "Maghrib",
+    Isha: "Isha",
+  },
+  [LANG_AR]: {
+    Fajr: "الفجر",
+    Dhuhr: "الظهر",
+    Asr: "العصر",
+    Maghrib: "المغرب",
+    Isha: "العشاء",
+  },
+};
+
+const I18N = {
+  [LANG_EN]: {
+    greeting: "As-salamu alaykum",
+    locationLoading: "Your Location is Loading...",
+    locationPrefix: "Your Location is",
+    nextPrayerLabel: "Next Prayer",
+    nextPrayerConnector: "in",
+    todaysPrayers: "Today's Prayers",
+    after: "After",
+    now: "Now",
+    home: "Home",
+    progress: "Progress",
+    settings: "Settings",
+    shop: "Shop",
+    settingsAccount: "Account",
+    settingsSubscription: "Subscription",
+    settingsReminders: "Reminders",
+    settingsAppearance: "Appearance",
+    settingsHelp: "Help & Support",
+    settingsAbout: "About",
+    settingsLanguage: "Arabic Language",
+    signedInAs: "Signed in as",
+    plan: "Plan",
+    renews: "Renews",
+    salawatReminder: "salah 'ala al-nabi",
+    jumuahReminder: "Jumu'ah Reminder",
+    lightMode: "Light Mode",
+    faqAndSupport: "FAQ & Contact Support",
+    version: "Version",
+    prayerTimesBy: "Prayer times by",
+    everyMinutes: "Every {n} minutes",
+    upgradeToPremium: "Upgrade to Premium",
+    upgradeDescription:
+      "Unlock detailed progress analysis, mascot customization shop & more.",
+    upgrade: "Upgrade",
+    premiumActive: "⭐ Premium Active",
+    manageSubscription: "Manage Subscription",
+    streakCount: "Streak count",
+    todaysPoints: "Today's points",
+    shopTitle: "SHOP",
+    shopBalance: "Balance: {value} 🪙",
+    shopYourMascot: "Your Mascot",
+    shopHowCoinsWork: "How Coins Work",
+    shopGuidePrayerLabel: "Prayer:",
+    shopGuidePrayerText: "+10 coins per new prayer marked.",
+    shopGuideSunnahLabel: "Sunnah:",
+    shopGuideSunnahText: "+3 coins per new sunnah marked.",
+    shopGuideBonusLabel: "Full Day Bonus:",
+    shopGuideBonusText: "+20 coins when all 5 daily prayers are completed.",
+    shopGuideAntiFarmLabel: "Anti-Farming:",
+    shopGuideAntiFarmText:
+      "Coins only increase on new progress deltas. Unmarking and re-marking will not add extra coins.",
+    shopGuideRolloverLabel: "Day Rollover:",
+    shopGuideRolloverText:
+      "Reward tracking resets each day and continues normally.",
+    shopOutfits: "Outfits",
+    shopBuy: "Buy",
+    shopWear: "Wear",
+    shopWearDefault: "Wear Default",
+    shopEquipped: "Equipped",
+    shopUpgrade: "Upgrade",
+    shopBuyWithPrice: "Buy ({price})",
+    shopItemDefaultOutfit: "Default Outfit",
+    shopItemKofieOutfit: "Kofie Outfit",
+    shopItemEidThobe: "Eid Thobe",
+    shopItemAhlanRamadan: "Ahlan Ramadan",
+    shopItemRamadanBlink: "Ramadan Blink",
+    shopErrItemNotFound: "Item not found",
+    shopErrAlreadyOwned: "Already owned",
+    shopErrNotEnoughCoins: "Not enough coins",
+    shopErrItemNotOwned: "Item not owned",
+    switchToArabic: "Switch to Arabic",
+    switchToEnglish: "Switch to English",
+    athanMuted: "Athan muted",
+    athanUnmuted: "Athan unmuted",
+    salawatMuted: "Salawat muted",
+    salawatUnmuted: "Salawat unmuted",
+    signOut: "Sign Out",
+    createAccountOrSignIn: "Create Account or Sign In",
+    guest: "Guest",
+    free: "Free",
+    premium: "Premium",
+    progressCompleteToday: "Complete Today",
+  },
+  [LANG_AR]: {
+    greeting: "السلام عليكم",
+    locationLoading: "جاري تحميل موقعك...",
+    locationPrefix: "موقعك",
+    nextPrayerLabel: "الصلاة القادمة",
+    nextPrayerConnector: "خلال",
+    todaysPrayers: "صلوات اليوم",
+    after: "بعد",
+    now: "الآن",
+    home: "الرئيسية",
+    progress: "التقدّم",
+    settings: "الإعدادات",
+    shop: "المتجر",
+    settingsAccount: "الحساب",
+    settingsSubscription: "الاشتراك",
+    settingsReminders: "التذكيرات",
+    settingsAppearance: "المظهر",
+    settingsHelp: "المساعدة والدعم",
+    settingsAbout: "حول التطبيق",
+    settingsLanguage: "اللغة العربية",
+    signedInAs: "تسجيل الدخول باسم",
+    plan: "الخطة",
+    renews: "يتجدد",
+    salawatReminder: "الصلاة على النبي",
+    jumuahReminder: "تذكير الجمعة",
+    lightMode: "الوضع الفاتح",
+    faqAndSupport: "الأسئلة الشائعة والتواصل مع الدعم",
+    version: "الإصدار",
+    prayerTimesBy: "مواقيت الصلاة بواسطة",
+    everyMinutes: "كل {n} دقيقة",
+    upgradeToPremium: "الترقية إلى الباقة المميزة",
+    upgradeDescription:
+      "افتح تحليلات التقدم التفصيلية، وتخصيص الشخصية في المتجر، والمزيد.",
+    upgrade: "ترقية",
+    premiumActive: "⭐ اشتراك مميز نشط",
+    manageSubscription: "إدارة الاشتراك",
+    streakCount: "عدد الأيام المتتالية",
+    todaysPoints: "نقاط اليوم",
+    shopTitle: "المتجر",
+    shopBalance: "الرصيد: {value} 🪙",
+    shopYourMascot: "شخصيتك",
+    shopHowCoinsWork: "كيف تعمل العملات",
+    shopGuidePrayerLabel: "الصلاة:",
+    shopGuidePrayerText: "+10 عملات لكل صلاة جديدة يتم تعليمها.",
+    shopGuideSunnahLabel: "السنة:",
+    shopGuideSunnahText: "+3 عملات لكل سنة جديدة يتم تعليمها.",
+    shopGuideBonusLabel: "مكافأة اليوم الكامل:",
+    shopGuideBonusText: "+20 عملة عند إكمال الصلوات الخمس اليومية.",
+    shopGuideAntiFarmLabel: "منع التحايل:",
+    shopGuideAntiFarmText:
+      "العملات تزيد فقط مع التقدم الجديد. إلغاء التعليم ثم إعادة التعليم لن يضيف عملات إضافية.",
+    shopGuideRolloverLabel: "تجدد اليوم:",
+    shopGuideRolloverText: "تتجدد متابعة المكافآت يوميًا وتستمر بشكل طبيعي.",
+    shopOutfits: "الأزياء",
+    shopBuy: "شراء",
+    shopWear: "ارتداء",
+    shopWearDefault: "ارتداء الافتراضي",
+    shopEquipped: "مرتدى",
+    shopUpgrade: "ترقية",
+    shopBuyWithPrice: "شراء ({price})",
+    shopItemDefaultOutfit: "الزي الافتراضي",
+    shopItemKofieOutfit: "زي الكوفية",
+    shopItemEidThobe: "ثوب العيد",
+    shopItemAhlanRamadan: "أهلاً رمضان",
+    shopItemRamadanBlink: "رمضان بلينك",
+    shopErrItemNotFound: "العنصر غير موجود",
+    shopErrAlreadyOwned: "العنصر مملوك بالفعل",
+    shopErrNotEnoughCoins: "العملات غير كافية",
+    shopErrItemNotOwned: "العنصر غير مملوك",
+    switchToArabic: "التبديل إلى العربية",
+    switchToEnglish: "Switch to English",
+    athanMuted: "الأذان مكتوم",
+    athanUnmuted: "الأذان مفعّل",
+    salawatMuted: "الصلاة على النبي مكتومة",
+    salawatUnmuted: "الصلاة على النبي مفعّلة",
+    signOut: "تسجيل الخروج",
+    createAccountOrSignIn: "إنشاء حساب أو تسجيل الدخول",
+    guest: "ضيف",
+    free: "مجاني",
+    premium: "مميز",
+    progressCompleteToday: "إكمال اليوم",
+  },
+};
+
+const ARABIC_CITY_NAME_MAP = {
+  tanta: "طنطا",
+  cairo: "القاهرة",
+  alexandria: "الإسكندرية",
+  giza: "الجيزة",
+  mansoura: "المنصورة",
+  zagazig: "الزقازيق",
+  ismailia: "الإسماعيلية",
+  "port said": "بورسعيد",
+  suez: "السويس",
+  luxor: "الأقصر",
+  aswan: "أسوان",
+  damietta: "دمياط",
+  benha: "بنها",
+  fayoum: "الفيوم",
+  sohag: "سوهاج",
+  qena: "قنا",
+  minya: "المنيا",
+  hurghada: "الغردقة",
+  "shibin el kom": "شبين الكوم",
+};
 
 const POSITIVE_MASCOT_REACTIONS = [
   "./animateMascot/blink.svg",
@@ -249,6 +462,399 @@ function initThemeSettingsUI() {
   });
 }
 
+function t(key) {
+  return I18N[currentLanguage]?.[key] || I18N[LANG_EN][key] || key;
+}
+
+function getLocalizedPrayerName(prayerName) {
+  if (!prayerName) return "--";
+  return (
+    PRAYER_NAME_TRANSLATIONS[currentLanguage]?.[prayerName] ||
+    PRAYER_NAME_TRANSLATIONS[LANG_EN]?.[prayerName] ||
+    prayerName
+  );
+}
+
+function applyLanguageDocumentAttrs() {
+  const isArabic = currentLanguage === LANG_AR;
+  document.documentElement.lang = isArabic ? "ar" : "en";
+  document.documentElement.dir = isArabic ? "rtl" : "ltr";
+}
+
+function loadLanguagePreferences() {
+  try {
+    const raw = localStorage.getItem(LANGUAGE_PREFS_KEY);
+    if (!raw) {
+      currentLanguage = LANG_EN;
+      return;
+    }
+
+    const parsed = JSON.parse(raw);
+    currentLanguage = parsed?.language === LANG_AR ? LANG_AR : LANG_EN;
+  } catch {
+    currentLanguage = LANG_EN;
+  }
+}
+
+function saveLanguagePreferences() {
+  localStorage.setItem(
+    LANGUAGE_PREFS_KEY,
+    JSON.stringify({
+      language: currentLanguage,
+    }),
+  );
+}
+
+function syncLanguageToggleUI() {
+  const toggle = document.getElementById("language-toggle");
+  if (!toggle) return;
+  toggle.checked = currentLanguage === LANG_AR;
+}
+
+function syncLanguageButtonUI() {
+  const btn = document.getElementById("btn-toggle-language");
+  if (!btn) return;
+
+  const isArabic = currentLanguage === LANG_AR;
+  btn.textContent = isArabic ? "EN" : "AR";
+  btn.setAttribute(
+    "title",
+    isArabic ? t("switchToEnglish") : t("switchToArabic"),
+  );
+  btn.setAttribute(
+    "aria-label",
+    isArabic ? t("switchToEnglish") : t("switchToArabic"),
+  );
+}
+
+function updateNavLabels() {
+  document.querySelectorAll(".nav-btn[data-page]").forEach((btn) => {
+    const page = btn.dataset.page || "";
+    const labelEl = btn.querySelector("span:last-child");
+    if (!labelEl) return;
+
+    if (page === "home") labelEl.textContent = t("home");
+    if (page === "progress") labelEl.textContent = t("progress");
+    if (page === "settings") labelEl.textContent = t("settings");
+    if (page === "shop") labelEl.textContent = t("shop");
+  });
+}
+
+function formatShopBalance(value) {
+  return t("shopBalance").replace("{value}", String(value));
+}
+
+function getLocalizedShopItemName(item) {
+  if (!item?.id) return item?.name || "";
+
+  const map = {
+    "outfit-none": t("shopItemDefaultOutfit"),
+    "outfit-kofie": t("shopItemKofieOutfit"),
+    "outfit-eid-thobe": t("shopItemEidThobe"),
+    "outfit-ahlan-ramadan": t("shopItemAhlanRamadan"),
+    "outfit-ramadan-blink": t("shopItemRamadanBlink"),
+  };
+
+  return map[item.id] || item.name;
+}
+
+function getLocalizedOutfitNameById(outfitId) {
+  const item = getCatalog().find((entry) => entry.id === outfitId);
+  if (!item) return "";
+  return getLocalizedShopItemName(item);
+}
+
+function localizeShopErrorReason(reason) {
+  const map = {
+    "Item not found": t("shopErrItemNotFound"),
+    "Already owned": t("shopErrAlreadyOwned"),
+    "Not enough coins": t("shopErrNotEnoughCoins"),
+    "Item not owned": t("shopErrItemNotOwned"),
+  };
+
+  return map[reason] || reason;
+}
+
+function syncCarouselPrayerNameLabels() {
+  document.querySelectorAll(".carousel-card").forEach((card) => {
+    const prayerKey = card.getAttribute("data-prayer");
+    const nameEl = card.querySelector(".carousel-card-name");
+    if (!prayerKey || !nameEl) return;
+    nameEl.textContent = getLocalizedPrayerName(prayerKey);
+  });
+}
+
+function applyLanguageUI() {
+  applyLanguageDocumentAttrs();
+
+  const greetingEl = document.querySelector(".greeting-text");
+  if (greetingEl) greetingEl.textContent = t("greeting");
+
+  const nextPrayerLabelEl = document.querySelector(".next-prayer-label");
+  if (nextPrayerLabelEl) nextPrayerLabelEl.textContent = t("nextPrayerLabel");
+
+  const nextPrayerConnectorEl = document.getElementById(
+    "next-prayer-connector",
+  );
+  if (nextPrayerConnectorEl)
+    nextPrayerConnectorEl.textContent = t("nextPrayerConnector");
+
+  const todaysPrayersLabel = document.getElementById("todays-prayers-label");
+  if (todaysPrayersLabel) todaysPrayersLabel.textContent = t("todaysPrayers");
+
+  const settingsPageTitle = document.getElementById("settings-page-title");
+  if (settingsPageTitle) settingsPageTitle.textContent = t("settings");
+
+  const settingsAccountTitle = document.getElementById(
+    "settings-account-title",
+  );
+  if (settingsAccountTitle)
+    settingsAccountTitle.textContent = t("settingsAccount");
+
+  const settingsSubscriptionTitle = document.getElementById(
+    "settings-subscription-title",
+  );
+  if (settingsSubscriptionTitle)
+    settingsSubscriptionTitle.textContent = t("settingsSubscription");
+
+  const settingsRemindersTitle = document.getElementById(
+    "settings-reminders-title",
+  );
+  if (settingsRemindersTitle)
+    settingsRemindersTitle.textContent = t("settingsReminders");
+
+  const settingsAppearanceTitle = document.getElementById(
+    "settings-appearance-title",
+  );
+  if (settingsAppearanceTitle)
+    settingsAppearanceTitle.textContent = t("settingsAppearance");
+
+  const settingsHelpTitle = document.getElementById("settings-help-title");
+  if (settingsHelpTitle) settingsHelpTitle.textContent = t("settingsHelp");
+
+  const settingsAboutTitle = document.getElementById("settings-about-title");
+  if (settingsAboutTitle) settingsAboutTitle.textContent = t("settingsAbout");
+
+  const settingsLanguageLabel = document.getElementById(
+    "settings-language-label",
+  );
+  if (settingsLanguageLabel)
+    settingsLanguageLabel.textContent = t("settingsLanguage");
+
+  const settingsSignedInLabel = document.getElementById(
+    "settings-signed-in-label",
+  );
+  if (settingsSignedInLabel)
+    settingsSignedInLabel.textContent = t("signedInAs");
+
+  const settingsPlanLabel = document.getElementById("settings-plan-label");
+  if (settingsPlanLabel) settingsPlanLabel.textContent = t("plan");
+
+  const settingsRenewsLabel = document.getElementById("settings-renews-label");
+  if (settingsRenewsLabel) settingsRenewsLabel.textContent = t("renews");
+
+  const settingsSalawatLabel = document.getElementById(
+    "settings-salawat-label",
+  );
+  if (settingsSalawatLabel)
+    settingsSalawatLabel.textContent = t("salawatReminder");
+
+  const settingsJumuahLabel = document.getElementById("settings-jumuah-label");
+  if (settingsJumuahLabel)
+    settingsJumuahLabel.textContent = t("jumuahReminder");
+
+  const settingsLightModeLabel = document.getElementById(
+    "settings-light-mode-label",
+  );
+  if (settingsLightModeLabel)
+    settingsLightModeLabel.textContent = t("lightMode");
+
+  const settingsFaqBtnText = document.getElementById("settings-faq-btn-text");
+  if (settingsFaqBtnText) settingsFaqBtnText.textContent = t("faqAndSupport");
+
+  const settingsVersionLabel = document.getElementById(
+    "settings-version-label",
+  );
+  if (settingsVersionLabel) settingsVersionLabel.textContent = t("version");
+
+  const settingsPrayerTimesByLabel = document.getElementById(
+    "settings-prayer-times-by-label",
+  );
+  if (settingsPrayerTimesByLabel)
+    settingsPrayerTimesByLabel.textContent = t("prayerTimesBy");
+
+  const subscriptionUpgradeTitle = document.getElementById(
+    "subscription-upgrade-title",
+  );
+  if (subscriptionUpgradeTitle)
+    subscriptionUpgradeTitle.textContent = t("upgradeToPremium");
+
+  const subscriptionUpgradeCopy = document.getElementById(
+    "subscription-upgrade-copy",
+  );
+  if (subscriptionUpgradeCopy)
+    subscriptionUpgradeCopy.textContent = t("upgradeDescription");
+
+  const upgradeBtnText = document.getElementById("btn-upgrade-settings-text");
+  if (upgradeBtnText) upgradeBtnText.textContent = t("upgrade");
+
+  const subscriptionActiveBadge = document.getElementById(
+    "subscription-active-badge",
+  );
+  if (subscriptionActiveBadge)
+    subscriptionActiveBadge.textContent = t("premiumActive");
+
+  const manageSubscriptionText = document.getElementById(
+    "btn-manage-subscription-text",
+  );
+  if (manageSubscriptionText)
+    manageSubscriptionText.textContent = t("manageSubscription");
+
+  const streakLabelText = document.getElementById("streak-label-text");
+  if (streakLabelText) streakLabelText.textContent = t("streakCount");
+
+  const pointsLabelText = document.getElementById("points-label-text");
+  if (pointsLabelText) pointsLabelText.textContent = t("todaysPoints");
+
+  const streakBadge = document.getElementById("streak-badge");
+  if (streakBadge) streakBadge.setAttribute("title", t("streakCount"));
+
+  const pointsBadge = document.getElementById("points-badge");
+  if (pointsBadge) pointsBadge.setAttribute("title", t("todaysPoints"));
+
+  const shopTitleText = document.getElementById("shop-title-text");
+  if (shopTitleText) shopTitleText.textContent = t("shopTitle");
+
+  const shopPreviewLabel = document.getElementById("shop-preview-label-text");
+  if (shopPreviewLabel) shopPreviewLabel.textContent = t("shopYourMascot");
+
+  const shopGuideTitle = document.getElementById("shop-guide-title-text");
+  if (shopGuideTitle) shopGuideTitle.textContent = t("shopHowCoinsWork");
+
+  const shopGuidePrayerLabel = document.getElementById(
+    "shop-guide-prayer-label",
+  );
+  if (shopGuidePrayerLabel)
+    shopGuidePrayerLabel.textContent = t("shopGuidePrayerLabel");
+
+  const shopGuidePrayerText = document.getElementById("shop-guide-prayer-text");
+  if (shopGuidePrayerText)
+    shopGuidePrayerText.textContent = t("shopGuidePrayerText");
+
+  const shopGuideSunnahLabel = document.getElementById(
+    "shop-guide-sunnah-label",
+  );
+  if (shopGuideSunnahLabel)
+    shopGuideSunnahLabel.textContent = t("shopGuideSunnahLabel");
+
+  const shopGuideSunnahText = document.getElementById("shop-guide-sunnah-text");
+  if (shopGuideSunnahText)
+    shopGuideSunnahText.textContent = t("shopGuideSunnahText");
+
+  const shopGuideBonusLabel = document.getElementById("shop-guide-bonus-label");
+  if (shopGuideBonusLabel)
+    shopGuideBonusLabel.textContent = t("shopGuideBonusLabel");
+
+  const shopGuideBonusText = document.getElementById("shop-guide-bonus-text");
+  if (shopGuideBonusText)
+    shopGuideBonusText.textContent = t("shopGuideBonusText");
+
+  const shopGuideAntiFarmLabel = document.getElementById(
+    "shop-guide-antifarm-label",
+  );
+  if (shopGuideAntiFarmLabel)
+    shopGuideAntiFarmLabel.textContent = t("shopGuideAntiFarmLabel");
+
+  const shopGuideAntiFarmText = document.getElementById(
+    "shop-guide-antifarm-text",
+  );
+  if (shopGuideAntiFarmText)
+    shopGuideAntiFarmText.textContent = t("shopGuideAntiFarmText");
+
+  const shopGuideRolloverLabel = document.getElementById(
+    "shop-guide-rollover-label",
+  );
+  if (shopGuideRolloverLabel)
+    shopGuideRolloverLabel.textContent = t("shopGuideRolloverLabel");
+
+  const shopGuideRolloverText = document.getElementById(
+    "shop-guide-rollover-text",
+  );
+  if (shopGuideRolloverText)
+    shopGuideRolloverText.textContent = t("shopGuideRolloverText");
+
+  const shopCategoryOutfitsText = document.getElementById(
+    "shop-category-outfits-text",
+  );
+  if (shopCategoryOutfitsText)
+    shopCategoryOutfitsText.textContent = t("shopOutfits");
+
+  document
+    .querySelectorAll("#salawat-interval-select option[value]")
+    .forEach((option) => {
+      const minutes = Number(option.value);
+      if (!Number.isFinite(minutes)) return;
+      option.textContent = t("everyMinutes").replace("{n}", String(minutes));
+    });
+
+  syncCarouselPrayerNameLabels();
+  rerenderCarousel?.();
+
+  updateNavLabels();
+  syncLanguageToggleUI();
+  syncLanguageButtonUI();
+  syncAudioToggleUI();
+
+  const userLocationEl = document.getElementById("user-location");
+  if (userLocationEl) {
+    userLocationEl.textContent = formatLocationLine(currentLocation);
+  }
+
+  updateDates();
+
+  if (isMini) {
+    updateMiniDisplay();
+  } else {
+    syncGuestAccountDefaults();
+    updateNextPrayer();
+    updateProgress();
+  }
+}
+
+function setLanguage(nextLanguage, shouldPersist = true) {
+  currentLanguage = nextLanguage === LANG_AR ? LANG_AR : LANG_EN;
+  applyLanguageUI();
+  if (shouldPersist) saveLanguagePreferences();
+}
+
+function toggleLanguage() {
+  setLanguage(currentLanguage === LANG_AR ? LANG_EN : LANG_AR);
+}
+
+function initLanguageSettingsUI() {
+  const toggle = document.getElementById("language-toggle");
+  if (!toggle) return;
+
+  syncLanguageToggleUI();
+
+  if (toggle.dataset.bound === "1") return;
+  toggle.dataset.bound = "1";
+  toggle.addEventListener("change", () => {
+    setLanguage(toggle.checked ? LANG_AR : LANG_EN);
+  });
+}
+
+function setupLanguagePreferencesSync() {
+  if (languagePrefsSyncBound) return;
+  languagePrefsSyncBound = true;
+
+  window.addEventListener("storage", (event) => {
+    if (event.key !== LANGUAGE_PREFS_KEY) return;
+    loadLanguagePreferences();
+    applyLanguageUI();
+  });
+}
+
 const SUNNAH_DATA = {
   Fajr: [
     {
@@ -349,7 +955,7 @@ function syncGuestAccountDefaults() {
     if (settingsUserEl)
       settingsUserEl.textContent = currentAuthUser.email || displayName;
     if (accountActionBtn) {
-      accountActionBtn.textContent = "Sign Out";
+      accountActionBtn.textContent = t("signOut");
       accountActionBtn.classList.remove(
         "settings-btn-primary",
         "settings-btn-cta",
@@ -357,7 +963,7 @@ function syncGuestAccountDefaults() {
     }
     if (planEl) {
       planEl.textContent =
-        currentSubscription.tier === "premium" ? "Premium" : "Free";
+        currentSubscription.tier === "premium" ? t("premium") : t("free");
       planEl.classList.toggle(
         "settings-plan-premium",
         currentSubscription.tier === "premium",
@@ -385,20 +991,20 @@ function syncGuestAccountDefaults() {
   }
 
   // No authenticated user: always reset account UI to explicit guest state.
-  if (userNameEl) userNameEl.textContent = "Guest";
-  if (settingsUserEl) settingsUserEl.textContent = "Guest";
+  if (userNameEl) userNameEl.textContent = t("guest");
+  if (settingsUserEl) settingsUserEl.textContent = t("guest");
   const isGuest = true;
 
   if (accountActionBtn) {
     accountActionBtn.textContent = isGuest
-      ? "Create Account or Sign In"
-      : "Sign Out";
+      ? t("createAccountOrSignIn")
+      : t("signOut");
     accountActionBtn.classList.toggle("settings-btn-primary", isGuest);
     accountActionBtn.classList.toggle("settings-btn-cta", isGuest);
   }
 
   if (planEl) {
-    planEl.textContent = "Free";
+    planEl.textContent = t("free");
     planEl.classList.remove("settings-plan-premium");
   }
   if (renewsRowEl) renewsRowEl.style.display = "none";
@@ -412,24 +1018,39 @@ function syncGuestAccountDefaults() {
 }
 
 function formatLocationLine(loc) {
-  if (!loc) return "Your Location is Loading...";
+  if (!loc) return t("locationLoading");
 
-  const city = String(loc.city || "").trim();
+  const city = localizeCityName(loc.city);
   const countryCode = String(loc.countryCode || "").trim();
   const countryName = getCountryDisplayName(countryCode);
+  const separator = currentLanguage === LANG_AR ? "، " : ", ";
   const locationLabel =
     city && countryName
-      ? `${city}, ${countryName}`
+      ? `${city}${separator}${countryName}`
       : city || countryName || "Unknown";
 
-  return `Your Location is ${locationLabel}`;
+  return `${t("locationPrefix")} ${locationLabel}`;
+}
+
+function localizeCityName(rawCity) {
+  const city = String(rawCity || "").trim();
+  if (!city) return "";
+
+  if (currentLanguage !== LANG_AR) return city;
+
+  // Keep already-Arabic city names unchanged.
+  if (/[\u0600-\u06FF]/.test(city)) return city;
+
+  const normalized = city.toLowerCase().replace(/\./g, "").trim();
+  return ARABIC_CITY_NAME_MAP[normalized] || city;
 }
 
 function getCountryDisplayName(countryCode) {
   if (!countryCode) return "";
 
   try {
-    const displayNames = new Intl.DisplayNames(["en"], { type: "region" });
+    const locale = currentLanguage === LANG_AR ? "ar" : "en";
+    const displayNames = new Intl.DisplayNames([locale], { type: "region" });
     return displayNames.of(countryCode.toUpperCase()) || countryCode;
   } catch {
     return countryCode;
@@ -676,6 +1297,8 @@ async function initAuthAndAccountFlow() {
 
 async function initMain() {
   window.logger.info("Main window initialized");
+  loadLanguagePreferences();
+  setupLanguagePreferencesSync();
   loadThemePreferences();
   applyThemeMode();
 
@@ -746,10 +1369,16 @@ async function initMain() {
     ?.addEventListener("click", () => window.electronAPI.toggleMini());
 
   initSalawatSettingsUI();
+  initLanguageSettingsUI();
   initThemeSettingsUI();
   startSalawatReminderScheduler();
   startSalawatProgressSyncTimer();
   syncAudioToggleUI();
+  applyLanguageUI();
+
+  document
+    .getElementById("btn-toggle-language")
+    ?.addEventListener("click", () => toggleLanguage());
 
   // Setup bottom navigation tabs
   setupPageNav();
@@ -862,7 +1491,16 @@ function setAthanMuted(nextMuted) {
 function setSalawatMuted(nextMuted) {
   isSalawatMuted = Boolean(nextMuted);
   applyAudioMuteState();
-  if (!isSalawatMuted && !isMini) startSalawatReminderScheduler();
+
+  if (isSalawatMuted) {
+    if (salawatCountdownTimerId) {
+      clearInterval(salawatCountdownTimerId);
+      salawatCountdownTimerId = null;
+    }
+  } else if (!isMini) {
+    startSalawatReminderScheduler();
+  }
+
   saveAudioPreferences();
   syncAudioToggleUI();
   startSalawatProgressSyncTimer();
@@ -1270,7 +1908,7 @@ function syncAudioToggleUI() {
     mainAthanBtn.classList.toggle("muted", isAthanMuted);
     mainAthanBtn.setAttribute(
       "title",
-      isAthanMuted ? "Athan muted" : "Athan unmuted",
+      isAthanMuted ? t("athanMuted") : t("athanUnmuted"),
     );
   }
 
@@ -1278,7 +1916,7 @@ function syncAudioToggleUI() {
     mainSalawatBtn.classList.toggle("muted", isSalawatMuted);
     mainSalawatBtn.setAttribute(
       "title",
-      isSalawatMuted ? "Salawat muted" : "Salawat unmuted",
+      isSalawatMuted ? t("salawatMuted") : t("salawatUnmuted"),
     );
   }
 
@@ -1286,7 +1924,7 @@ function syncAudioToggleUI() {
     athanBtn.classList.toggle("muted", isAthanMuted);
     athanBtn.setAttribute(
       "title",
-      isAthanMuted ? "Athan muted" : "Athan unmuted",
+      isAthanMuted ? t("athanMuted") : t("athanUnmuted"),
     );
   }
 
@@ -1294,7 +1932,7 @@ function syncAudioToggleUI() {
     salawatBtn.classList.toggle("muted", isSalawatMuted);
     salawatBtn.setAttribute(
       "title",
-      isSalawatMuted ? "Salawat muted" : "Salawat unmuted",
+      isSalawatMuted ? t("salawatMuted") : t("salawatUnmuted"),
     );
   }
 }
@@ -1307,11 +1945,19 @@ function applyOutfitLayer(imgEl, equippedOutfitId) {
   if (!item || !item.asset) {
     imgEl.style.display = "none";
     imgEl.src = "";
+    imgEl.removeAttribute("title");
+    imgEl.removeAttribute("aria-label");
     return;
   }
 
+  const localizedOutfitName = getLocalizedOutfitNameById(equippedOutfitId);
   imgEl.style.display = "block";
   imgEl.src = item.asset;
+  if (localizedOutfitName) {
+    imgEl.setAttribute("title", localizedOutfitName);
+    imgEl.setAttribute("aria-label", localizedOutfitName);
+    imgEl.setAttribute("alt", localizedOutfitName);
+  }
 }
 
 function clearMascotReaction() {
@@ -1460,7 +2106,7 @@ function applyMascotCustomization() {
   const walletEl = document.getElementById("shop-wallet");
   if (walletEl) {
     const visibleWallet = isGuestUser() ? 0 : state.wallet;
-    walletEl.textContent = `Balance: ${visibleWallet} 🪙`;
+    walletEl.textContent = formatShopBalance(visibleWallet);
   }
 }
 
@@ -1483,29 +2129,35 @@ function renderOutfitsGrid(containerId) {
 
       if (!canUseShopItems) {
         action = "upgrade";
-        buttonLabel = "Upgrade";
+        buttonLabel = t("shopUpgrade");
         disabled = true;
       } else if (item.id === "outfit-none") {
         action = "equip";
-        buttonLabel = "Wear Default";
+        buttonLabel = t("shopWearDefault");
       } else if (equipped) {
-        buttonLabel = "Equipped";
+        buttonLabel = t("shopEquipped");
         action = "none";
         disabled = true;
       } else if (owned) {
-        buttonLabel = "Wear";
+        buttonLabel = t("shopWear");
         action = "equip";
       } else {
-        buttonLabel = `Buy (${item.price})`;
+        buttonLabel = t("shopBuyWithPrice").replace(
+          "{price}",
+          String(item.price),
+        );
       }
+
+      const localizedName = getLocalizedShopItemName(item);
+      const itemMeta = item.price ? `${item.price} 🪙` : t("free");
 
       return `
         <div class="shop-item ${equipped ? "equipped" : ""}">
           <div class="shop-item-icon">
-            ${item.icon ? `<img src="${item.icon}" alt="${item.name}" />` : ""}
+            ${item.icon ? `<img src="${item.icon}" alt="${localizedName}" />` : ""}
           </div>
-          <div class="shop-item-title">${item.name}</div>
-          <div class="shop-item-meta">${item.price ? `${item.price} 🪙` : "Free"}</div>
+          <div class="shop-item-title">${localizedName}</div>
+          <div class="shop-item-meta">${itemMeta}</div>
           <button class="settings-btn" data-action="${action}" data-item-id="${item.id}" ${disabled ? "disabled" : ""}>${buttonLabel}</button>
         </div>
       `;
@@ -1520,7 +2172,7 @@ function renderOutfitsGrid(containerId) {
       if (action === "buy") {
         const result = buyItem(itemId);
         if (!result.ok) {
-          window.alert(result.reason);
+          window.alert(localizeShopErrorReason(result.reason));
           return;
         }
       }
@@ -1528,7 +2180,7 @@ function renderOutfitsGrid(containerId) {
       if (action === "equip" || action === "buy") {
         const equipResult = equipItem(itemId);
         if (!equipResult.ok) {
-          window.alert(equipResult.reason);
+          window.alert(localizeShopErrorReason(equipResult.reason));
           return;
         }
       }
@@ -2065,7 +2717,9 @@ async function updateMiniDisplay() {
     );
 
     const miniTitleEl = document.getElementById("mini-title");
-    if (miniTitleEl) miniTitleEl.textContent = `${nextPrayer} After`;
+    if (miniTitleEl) {
+      miniTitleEl.textContent = `${getLocalizedPrayerName(nextPrayer)} ${t("after")}`;
+    }
 
     startCountdown(document.getElementById("mini-count"), nextPrayerTime);
   }
@@ -2077,6 +2731,8 @@ async function updateMiniDisplay() {
 
 async function initMini() {
   window.logger.info("Mini window initialized");
+  loadLanguagePreferences();
+  setupLanguagePreferencesSync();
   loadAudioPreferences();
   setupAudioPreferencesSync();
   setupSalawatStateSync();
@@ -2096,7 +2752,9 @@ async function initMini() {
   );
 
   const miniTitleEl = document.getElementById("mini-title");
-  if (miniTitleEl) miniTitleEl.textContent = `${nextPrayer} After`;
+  if (miniTitleEl) {
+    miniTitleEl.textContent = `${getLocalizedPrayerName(nextPrayer)} ${t("after")}`;
+  }
 
   startCountdown(document.getElementById("mini-count"), nextPrayerTime);
 
@@ -2124,6 +2782,7 @@ async function initMini() {
     ?.addEventListener("click", () => setSalawatMuted(!isSalawatMuted));
 
   syncAudioToggleUI();
+  applyLanguageUI();
   const { active } = readSalawatState();
   applySalawatState(active);
   startSalawatProgressSyncTimer();
@@ -2134,7 +2793,11 @@ function updateDates() {
 
   // Gregorian date
   const gregorianOptions = { weekday: "long", month: "long", day: "numeric" };
-  const gregorianDate = now.toLocaleDateString("en-US", gregorianOptions);
+  const gregorianLocale = currentLanguage === LANG_AR ? "ar-SA" : "en-US";
+  const gregorianDate = now.toLocaleDateString(
+    gregorianLocale,
+    gregorianOptions,
+  );
   document.getElementById("date-gregorian").textContent = gregorianDate;
 
   // Hijri date (approximation - you can use a library like hijri-date for accuracy)
@@ -2145,13 +2808,13 @@ function updateDates() {
 function toHijri(date) {
   // Simple approximation - for production use a proper Hijri calendar library
   const gregorianYear = date.getFullYear();
-  const gregorianMonth = date.getMonth() + 1;
+  const gregorianMonthIndex = date.getMonth();
   const gregorianDay = date.getDate();
 
   // Approximate conversion (622 years difference)
   const hijriYear = Math.floor(gregorianYear - 621.5643);
 
-  const hijriMonths = [
+  const hijriMonthsEn = [
     "Muharram",
     "Safar",
     "Rabi al-Awwal",
@@ -2166,10 +2829,36 @@ function toHijri(date) {
     "Dhu al-Hijjah",
   ];
 
-  // Use current Gregorian month as approximation
-  const hijriMonth = hijriMonths[gregorianMonth % 12];
+  const hijriMonthsAr = [
+    "محرم",
+    "صفر",
+    "ربيع الأول",
+    "ربيع الآخر",
+    "جمادى الأولى",
+    "جمادى الآخرة",
+    "رجب",
+    "شعبان",
+    "رمضان",
+    "شوال",
+    "ذو القعدة",
+    "ذو الحجة",
+  ];
 
-  return `${gregorianDay} ${hijriMonth} ${hijriYear}`;
+  // Use current Gregorian month as approximation.
+  const hijriMonths =
+    currentLanguage === LANG_AR ? hijriMonthsAr : hijriMonthsEn;
+  const hijriMonth = hijriMonths[gregorianMonthIndex];
+
+  const dayLabel =
+    currentLanguage === LANG_AR
+      ? new Intl.NumberFormat("ar").format(gregorianDay)
+      : String(gregorianDay);
+  const yearLabel =
+    currentLanguage === LANG_AR
+      ? new Intl.NumberFormat("ar").format(hijriYear)
+      : String(hijriYear);
+
+  return `${dayLabel} ${hijriMonth} ${yearLabel}`;
 }
 
 function updateNextPrayer(prayerName, prayerTime) {
@@ -2198,10 +2887,18 @@ function updateNextPrayer(prayerName, prayerTime) {
 
   const nextPrayerNameEl = document.getElementById("next-prayer-name");
   const nextPrayerTimeEl = document.getElementById("next-prayer-time");
-  if (nextPrayerNameEl) nextPrayerNameEl.textContent = nextName || "--";
+  if (nextPrayerNameEl) {
+    nextPrayerNameEl.textContent = getLocalizedPrayerName(nextName || "--");
+  }
   if (nextPrayerTimeEl) {
     nextPrayerTimeEl.textContent =
-      hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+      currentLanguage === LANG_AR
+        ? hours > 0
+          ? `${hours}س ${minutes}د`
+          : `${minutes}د`
+        : hours > 0
+          ? `${hours}h ${minutes}m`
+          : `${minutes}m`;
   }
 
   // Keep a single timer instance to avoid stacking updates.
@@ -2214,6 +2911,11 @@ function populateCarousel(times, nextPrayer) {
   prayerKeys.forEach((key) => {
     const el = document.getElementById(`carousel-${key.toLowerCase()}`);
     if (el) el.textContent = formatTime(times[key]);
+
+    const nameEl = document.querySelector(
+      `#carousel-data .carousel-card[data-prayer="${key}"] .carousel-card-name`,
+    );
+    if (nameEl) nameEl.textContent = getLocalizedPrayerName(key);
   });
   // Highlight the next prayer card
   const cards = document.querySelectorAll("#carousel-data .carousel-card");
@@ -2237,25 +2939,53 @@ function initCarousel() {
   function render() {
     slotLeft.innerHTML = "";
     slotRight.innerHTML = "";
-    const leftCard = cards[currentIndex].cloneNode(true);
-    slotLeft.appendChild(leftCard);
-    if (currentIndex + 1 < cards.length) {
-      const rightCard = cards[currentIndex + 1].cloneNode(true);
-      slotRight.appendChild(rightCard);
+    const primaryCard = cards[currentIndex].cloneNode(true);
+    const secondaryCard =
+      currentIndex + 1 < cards.length
+        ? cards[currentIndex + 1].cloneNode(true)
+        : null;
+
+    // In Arabic mode, keep arrows unchanged but display sequence from right to left.
+    if (currentLanguage === LANG_AR) {
+      slotRight.appendChild(primaryCard);
+      if (secondaryCard) slotLeft.appendChild(secondaryCard);
+    } else {
+      slotLeft.appendChild(primaryCard);
+      if (secondaryCard) slotRight.appendChild(secondaryCard);
     }
   }
 
-  prevBtn.addEventListener("click", () => {
+  rerenderCarousel = render;
+
+  const moveBackward = () => {
     if (currentIndex > 0) {
       currentIndex--;
       render();
     }
-  });
-  nextBtn.addEventListener("click", () => {
+  };
+
+  const moveForward = () => {
     if (currentIndex + 1 < cards.length - 1) {
       currentIndex++;
       render();
     }
+  };
+
+  prevBtn.addEventListener("click", () => {
+    // Keep arrow icon direction unchanged; only swap behavior for Arabic UX.
+    if (currentLanguage === LANG_AR) {
+      moveForward();
+      return;
+    }
+    moveBackward();
+  });
+
+  nextBtn.addEventListener("click", () => {
+    if (currentLanguage === LANG_AR) {
+      moveBackward();
+      return;
+    }
+    moveForward();
   });
 
   // Start centered on next prayer if possible
@@ -2307,7 +3037,7 @@ function renderPrayerList(times) {
         </svg>
       </div>
       <div class="prayer-info">
-        <div class="prayer-name">${prayer}</div>
+        <div class="prayer-name">${getLocalizedPrayerName(prayer)}</div>
         <div class="prayer-time">${formatTime(prayerTime)}</div>
       </div>
       <div class="prayer-action">
@@ -2359,6 +3089,25 @@ function renderPrayerList(times) {
   });
 }
 
+function localizeSunnahLabel(label) {
+  if (currentLanguage !== LANG_AR) return label;
+
+  const exactMap = {
+    "2 Rak'ah before": "ركعتان قبل الصلاة",
+    "2 Rak'ah after": "ركعتان بعد الصلاة",
+    "4 Rak'ah before": "أربع ركعات قبل الصلاة",
+    "Sunrise (Ishraq)": "الشروق (الإشراق)",
+  };
+
+  if (exactMap[label]) return exactMap[label];
+
+  return label
+    .replace("2 Rak'ah", "ركعتان")
+    .replace("4 Rak'ah", "أربع ركعات")
+    .replace("before", "قبل الصلاة")
+    .replace("after", "بعد الصلاة");
+}
+
 function showWhyPopup(text, anchorBtn) {
   const parentItem = anchorBtn.closest(".prayer-item, .sunnah-item");
 
@@ -2392,6 +3141,7 @@ function showWhyPopup(text, anchorBtn) {
 
 function buildSunnahItem(s, isPast, isWithinUnmarkWindow, markedSunnah, times) {
   const isMarked = markedSunnah.includes(s.id);
+  const labelText = localizeSunnahLabel(s.label);
   const item = document.createElement("div");
   item.className = `sunnah-item${!isPast && !isMarked ? " sunnah-item-dimmed" : ""}`;
 
@@ -2402,7 +3152,7 @@ function buildSunnahItem(s, isPast, isWithinUnmarkWindow, markedSunnah, times) {
       </svg>
     </div>
     <div class="sunnah-info">
-      <div class="sunnah-label">${s.label}${s.timeKey && times[s.timeKey] ? " · " + formatTime(times[s.timeKey]) : ""}</div>
+      <div class="sunnah-label">${labelText}${s.timeKey && times[s.timeKey] ? " · " + formatTime(times[s.timeKey]) : ""}</div>
     </div>
     <div class="sunnah-action">
       <button class="why-btn" aria-label="Why this sunnah?">
@@ -2568,7 +3318,8 @@ function updateProgress(options = {}) {
   }
 
   const walletEl = document.getElementById("shop-wallet");
-  if (walletEl) walletEl.textContent = `Balance: ${updatedShopState.wallet} 🪙`;
+  if (walletEl)
+    walletEl.textContent = formatShopBalance(updatedShopState.wallet);
 
   const pointsBadgeEl = document.getElementById("points-count");
   const dailySummary = getDailyRewardSummary(todayKey);
@@ -2594,7 +3345,7 @@ function updateProgress(options = {}) {
   // Update progress text
   const progressText = document.getElementById("progress-text");
   if (progressText) {
-    progressText.textContent = `${percentage}% Complete Today`;
+    progressText.textContent = `${percentage}% ${t("progressCompleteToday")}`;
   }
 
   // Update prayer count
@@ -2618,7 +3369,7 @@ function startCountdown(el, target) {
       playAthan();
     }
 
-    if (diff <= 0) return (el.textContent = "🕌 Now");
+    if (diff <= 0) return (el.textContent = `🕌 ${t("now")}`);
 
     const h = Math.floor(diff / 3600000);
     const m = Math.floor((diff % 3600000) / 60000);

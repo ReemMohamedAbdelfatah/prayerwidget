@@ -119,6 +119,14 @@
                 <span class="header-salawat-icon">&#xFDFA;</span>
               </button>
               <button
+                class="header-btn header-audio-toggle header-language-toggle"
+                id="btn-toggle-language"
+                title="Switch to Arabic"
+                aria-label="Toggle language"
+              >
+                EN
+              </button>
+              <button
                 class="header-btn header-audio-toggle"
                 id="btn-open-mini"
                 title="Open Mini Overlay"
@@ -153,13 +161,16 @@
             <div class="next-prayer-left">
               <div class="next-prayer-label">Next Prayer</div>
               <div class="next-prayer-info">
-                <span id="next-prayer-name">Dhuhr</span> in
+                <span id="next-prayer-name">Dhuhr</span>
+                <span id="next-prayer-connector">in</span>
                 <span id="next-prayer-time">2h 14m</span>
               </div>
             </div>
             <div class="stats-badges">
               <div class="streak-badge" id="streak-badge" title="Streak count">
-                <span class="streak-label">Streak count</span>
+                <span class="streak-label" id="streak-label-text"
+                  >Streak count</span
+                >
                 <div class="streak-value">
                   <span class="streak-icon">🏅️</span>
                   <span class="streak-count" id="streak-count">0</span>
@@ -170,7 +181,9 @@
                 id="points-badge"
                 title="Today's points"
               >
-                <span class="streak-label">Today's points</span>
+                <span class="streak-label" id="points-label-text"
+                  >Today's points</span
+                >
                 <div class="streak-value">
                   <span class="streak-icon">🪙</span>
                   <span class="streak-count" id="points-count">0</span>
@@ -285,7 +298,7 @@
 
         <!-- Today's Prayers -->
         <div class="section-header">
-          <span>Today's Prayers</span>
+          <span id="todays-prayers-label">Today's Prayers</span>
           <span class="prayer-count" id="prayer-count">3/5</span>
         </div>
 
@@ -404,19 +417,23 @@
       <!-- Settings Page -->
       <div class="app-container page-settings" style="display: none">
         <div class="settings-page-header">
-          <h2 class="settings-page-title">Settings</h2>
+          <h2 class="settings-page-title" id="settings-page-title">Settings</h2>
         </div>
 
         <!-- Account Section -->
         <div class="settings-section">
-          <h3 class="settings-section-title">Account</h3>
+          <h3 class="settings-section-title" id="settings-account-title">
+            Account
+          </h3>
           <div class="settings-account-info" id="settings-account-info">
             <div class="settings-account-row">
-              <span class="settings-label">Signed in as</span>
+              <span class="settings-label" id="settings-signed-in-label"
+                >Signed in as</span
+              >
               <span class="settings-value" id="settings-user-email">Guest</span>
             </div>
             <div class="settings-account-row">
-              <span class="settings-label">Plan</span>
+              <span class="settings-label" id="settings-plan-label">Plan</span>
               <span
                 class="settings-value settings-plan-badge"
                 id="settings-plan"
@@ -428,7 +445,9 @@
               id="settings-renews-row"
               style="display: none"
             >
-              <span class="settings-label">Renews</span>
+              <span class="settings-label" id="settings-renews-label"
+                >Renews</span
+              >
               <span class="settings-value" id="settings-renews-date">—</span>
             </div>
           </div>
@@ -439,12 +458,16 @@
 
         <!-- Subscription Section -->
         <div class="settings-section">
-          <h3 class="settings-section-title">Subscription</h3>
+          <h3 class="settings-section-title" id="settings-subscription-title">
+            Subscription
+          </h3>
           <div id="subscription-free-cta" class="subscription-cta">
             <div class="subscription-cta-icon">✨</div>
             <div class="subscription-cta-text">
-              <strong>Upgrade to Premium</strong>
-              <p>
+              <strong id="subscription-upgrade-title"
+                >Upgrade to Premium</strong
+              >
+              <p id="subscription-upgrade-copy">
                 Unlock detailed progress analysis, mascot customization shop
                 &amp; more.
               </p>
@@ -453,7 +476,7 @@
               class="settings-btn settings-btn-primary"
               id="btn-upgrade-settings"
             >
-              Upgrade
+              <span id="btn-upgrade-settings-text">Upgrade</span>
             </button>
           </div>
           <div
@@ -461,18 +484,27 @@
             class="subscription-active"
             style="display: none"
           >
-            <div class="subscription-active-badge">⭐ Premium Active</div>
+            <div
+              class="subscription-active-badge"
+              id="subscription-active-badge"
+            >
+              ⭐ Premium Active
+            </div>
             <button class="settings-btn" id="btn-manage-subscription">
-              Manage Subscription
+              <span id="btn-manage-subscription-text">Manage Subscription</span>
             </button>
           </div>
         </div>
 
         <!-- Support Section -->
         <div class="settings-section">
-          <h3 class="settings-section-title">Reminders</h3>
+          <h3 class="settings-section-title" id="settings-reminders-title">
+            Reminders
+          </h3>
           <div class="settings-account-row">
-            <span class="settings-label">salah 'ala al-nabi</span>
+            <span class="settings-label" id="settings-salawat-label"
+              >salah 'ala al-nabi</span
+            >
             <select
               id="salawat-interval-select"
               class="settings-select"
@@ -484,7 +516,9 @@
             </select>
           </div>
           <div class="settings-account-row">
-            <span class="settings-label">Jumu'ah Reminder</span>
+            <span class="settings-label" id="settings-jumuah-label"
+              >Jumu'ah Reminder</span
+            >
             <label class="settings-switch" for="jumuah-reminder-toggle">
               <input
                 type="checkbox"
@@ -497,9 +531,26 @@
         </div>
 
         <div class="settings-section">
-          <h3 class="settings-section-title">Appearance</h3>
+          <h3 class="settings-section-title" id="settings-appearance-title">
+            Appearance
+          </h3>
           <div class="settings-account-row">
-            <span class="settings-label">Light Mode</span>
+            <span class="settings-label" id="settings-language-label"
+              >Arabic Language</span
+            >
+            <label class="settings-switch" for="language-toggle">
+              <input
+                type="checkbox"
+                id="language-toggle"
+                aria-label="Enable Arabic language"
+              />
+              <span class="settings-switch-slider"></span>
+            </label>
+          </div>
+          <div class="settings-account-row">
+            <span class="settings-label" id="settings-light-mode-label"
+              >Light Mode</span
+            >
             <label class="settings-switch" for="light-mode-toggle">
               <input
                 type="checkbox"
@@ -513,7 +564,9 @@
 
         <!-- Support Section -->
         <div class="settings-section">
-          <h3 class="settings-section-title">Help &amp; Support</h3>
+          <h3 class="settings-section-title" id="settings-help-title">
+            Help &amp; Support
+          </h3>
           <button class="settings-btn settings-btn-full" id="btn-open-support">
             <svg
               viewBox="0 0 24 24"
@@ -526,19 +579,25 @@
                 fill="currentColor"
               />
             </svg>
-            FAQ &amp; Contact Support
+            <span id="settings-faq-btn-text">FAQ &amp; Contact Support</span>
           </button>
         </div>
 
         <!-- About Section -->
         <div class="settings-section">
-          <h3 class="settings-section-title">About</h3>
+          <h3 class="settings-section-title" id="settings-about-title">
+            About
+          </h3>
           <div class="settings-account-row">
-            <span class="settings-label">Version</span>
+            <span class="settings-label" id="settings-version-label"
+              >Version</span
+            >
             <span class="settings-value">1.0.0</span>
           </div>
           <div class="settings-account-row">
-            <span class="settings-label">Prayer times by</span>
+            <span class="settings-label" id="settings-prayer-times-by-label"
+              >Prayer times by</span
+            >
             <span class="settings-value">Adhan.js</span>
           </div>
         </div>
@@ -581,7 +640,7 @@
 
       <div class="app-container page-shop" style="display: none">
         <div class="shop-header">
-          <h2 class="shop-title">SHOP</h2>
+          <h2 class="shop-title" id="shop-title-text">SHOP</h2>
           <div class="shop-wallet" id="shop-wallet">Balance: 0 🪙</div>
         </div>
 
@@ -598,37 +657,56 @@
                 <img id="shop-preview-outfit" class="mascot-item" />
               </div>
             </div>
-            <div class="shop-preview-label">Your Mascot</div>
+            <div class="shop-preview-label" id="shop-preview-label-text">
+              Your Mascot
+            </div>
           </div>
 
           <div class="shop-items-area">
             <div class="shop-points-guide" id="shop-points-guide">
-              <h3 class="shop-guide-title">How Coins Work</h3>
+              <h3 class="shop-guide-title" id="shop-guide-title-text">
+                How Coins Work
+              </h3>
               <ul class="shop-guide-list">
                 <li>
-                  <strong>Prayer:</strong> +10 coins per new prayer marked.
+                  <strong id="shop-guide-prayer-label">Prayer:</strong>
+                  <span id="shop-guide-prayer-text"
+                    >+10 coins per new prayer marked.</span
+                  >
                 </li>
                 <li>
-                  <strong>Sunnah:</strong> +3 coins per new sunnah marked.
+                  <strong id="shop-guide-sunnah-label">Sunnah:</strong>
+                  <span id="shop-guide-sunnah-text"
+                    >+3 coins per new sunnah marked.</span
+                  >
                 </li>
                 <li>
-                  <strong>Full Day Bonus:</strong> +20 coins when all 5 daily
-                  prayers are completed.
+                  <strong id="shop-guide-bonus-label">Full Day Bonus:</strong>
+                  <span id="shop-guide-bonus-text"
+                    >+20 coins when all 5 daily prayers are completed.</span
+                  >
                 </li>
                 <li>
-                  <strong>Anti-Farming:</strong> Coins only increase on new
-                  progress deltas. Unmarking and re-marking will not add extra
-                  coins.
+                  <strong id="shop-guide-antifarm-label">Anti-Farming:</strong>
+                  <span id="shop-guide-antifarm-text"
+                    >Coins only increase on new progress deltas. Unmarking and
+                    re-marking will not add extra coins.</span
+                  >
                 </li>
                 <li>
-                  <strong>Day Rollover:</strong> Reward tracking resets each day
-                  and continues normally.
+                  <strong id="shop-guide-rollover-label">Day Rollover:</strong>
+                  <span id="shop-guide-rollover-text"
+                    >Reward tracking resets each day and continues
+                    normally.</span
+                  >
                 </li>
               </ul>
             </div>
 
             <div class="shop-category">
-              <h3 class="shop-category-title">Outfits</h3>
+              <h3 class="shop-category-title" id="shop-category-outfits-text">
+                Outfits
+              </h3>
               <div class="shop-grid" id="shop-grid-outfits"></div>
             </div>
           </div>

@@ -969,6 +969,34 @@ object.mascot-head {
   }
 }
 
+/* Keep prayer/sunnah controls in the same visual positions across languages. */
+html[dir="rtl"] .prayer-item,
+html[dir="rtl"] .sunnah-item {
+  direction: ltr;
+}
+
+html[dir="rtl"] .prayer-name,
+html[dir="rtl"] .prayer-time,
+html[dir="rtl"] .sunnah-label {
+  direction: rtl;
+  text-align: right;
+}
+
+html[dir="rtl"] .prayer-item .prayer-action,
+html[dir="rtl"] .sunnah-item .sunnah-action {
+  order: 1;
+}
+
+html[dir="rtl"] .prayer-item .prayer-info,
+html[dir="rtl"] .sunnah-item .sunnah-info {
+  order: 2;
+}
+
+html[dir="rtl"] .prayer-item .prayer-checkbox,
+html[dir="rtl"] .sunnah-item .sunnah-checkbox {
+  order: 3;
+}
+
 /* ---------------------------
    PROGRESS PAGE
 ---------------------------- */
@@ -2646,6 +2674,20 @@ body.light-mode:not(.mini-mode) .legend-none {
   border-bottom: none;
 }
 
+.settings-toggle-row {
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.settings-toggle-row .settings-switch {
+  margin-inline-start: auto;
+}
+
+html[dir="rtl"] .settings-toggle-row {
+  flex-direction: row;
+  justify-content: flex-start;
+}
+
 .settings-label {
   font-size: 13px;
   color: rgba(255, 255, 255, 0.6);
@@ -2794,7 +2836,30 @@ body.light-mode:not(.mini-mode) .legend-none {
   font-size: 14px;
   cursor: pointer;
   text-align: left;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   transition: background 0.2s;
+}
+
+.support-btn-icon {
+  flex-shrink: 0;
+}
+
+html:not([dir="rtl"]) #btn-open-support .support-btn-icon {
+  order: 2;
+}
+
+html:not([dir="rtl"]) #btn-open-support #settings-faq-btn-text {
+  order: 1;
+}
+
+html[dir="rtl"] #btn-open-support .support-btn-icon {
+  order: 2;
+}
+
+html[dir="rtl"] #btn-open-support #settings-faq-btn-text {
+  order: 1;
 }
 
 .settings-btn-full:hover {

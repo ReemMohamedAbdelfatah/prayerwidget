@@ -83,9 +83,7 @@ let isSalawatPlaying = false;
 let isAthanPlaying = false;
 let athanTimeoutIds = [];
 let athanDateWatcherId = null;
-let jumuahReminderTimeoutId = null;
-let jumuahReminderEnabled = true;
-let lastJumuahReminderDateKey = "";
+let shouldPlayJumuahAfterCurrentAthan = false;
 let currentPrayerTimes = null;
 let currentLocation = null;
 let currentCalculationMethod = null;
@@ -223,7 +221,7 @@ const I18N = {
     renews: "يتجدد",
     salawatReminder: "الصلاة على النبي",
     jumuahReminder: "تذكير الجمعة",
-    lightMode: "الوضع الفاتح",
+    lightMode: "الوضع المضئ",
     faqAndSupport: "الأسئلة الشائعة والتواصل مع الدعم",
     version: "الإصدار",
     prayerTimesBy: "مواقيت الصلاة بواسطة",
@@ -241,9 +239,9 @@ const I18N = {
     shopYourMascot: "شخصيتك",
     shopHowCoinsWork: "كيف تعمل العملات",
     shopGuidePrayerLabel: "الصلاة:",
-    shopGuidePrayerText: "+10 عملات لكل صلاة جديدة يتم تعليمها.",
+    shopGuidePrayerText: "+10 عملات لكل صلاة جديدة يتم أدائها.",
     shopGuideSunnahLabel: "السنة:",
-    shopGuideSunnahText: "+3 عملات لكل سنة جديدة يتم تعليمها.",
+    shopGuideSunnahText: "+3 عملات لكل سنة جديدة يتم أدائها.",
     shopGuideBonusLabel: "مكافأة اليوم الكامل:",
     shopGuideBonusText: "+20 عملة عند إكمال الصلوات الخمس اليومية.",
     shopGuideAntiFarmLabel: "منع التحايل:",
@@ -262,7 +260,7 @@ const I18N = {
     shopItemKofieOutfit: "زي الكوفية",
     shopItemEidThobe: "ثوب العيد",
     shopItemAhlanRamadan: "أهلاً رمضان",
-    shopItemRamadanBlink: "رمضان بلينك",
+    shopItemRamadanBlink: "أهلاً رمضان 2",
     shopErrItemNotFound: "العنصر غير موجود",
     shopErrAlreadyOwned: "العنصر مملوك بالفعل",
     shopErrNotEnoughCoins: "العملات غير كافية",
@@ -865,6 +863,8 @@ const SUNNAH_DATA = {
       label: "2 Rak'ah before",
       position: "before",
       why: "The Prophet \uFDFA was more keen to observe them than other voluntary prayers, and he said about them: The two rak'ahs before Fajr are better than the world and everything in it.",
+      whyAr:
+        "قال رسول الله ﷺ: «ركعتا الفجر خير من الدنيا وما فيها». (صحيح مسلم)",
     },
     {
       id: "fajr-sunrise",
@@ -872,6 +872,8 @@ const SUNNAH_DATA = {
       position: "after",
       timeKey: "Sunrise",
       why: "Whoever prays Fajr in congregation, then sits in his place remembering Allah until the sun rises, and then prays two rak'ahs, will have a reward like that of a complete Hajj and a complete 'Umrah.",
+      whyAr:
+        "قال رسول الله ﷺ: «من صلى الغداة في جماعة ثم قعد يذكر الله حتى تطلع الشمس ثم صلى ركعتين كانت له كأجر حجة وعمرة تامة تامة تامة». (رواه الترمذي)",
     },
   ],
   Dhuhr: [
@@ -880,12 +882,16 @@ const SUNNAH_DATA = {
       label: "4 Rak'ah before",
       position: "before",
       why: "The most beloved prayer to the Prophet \uFDFA — during it the gates of heaven are opened and supplications are answered.",
+      whyAr:
+        "قال رسول الله ﷺ: «من صلى في يوم وليلة ثنتي عشرة ركعة بُني له بيت في الجنة»، ومنها: أربع ركعات قبل الظهر. (صحيح مسلم)",
     },
     {
       id: "dhuhr-after-2",
       label: "2 Rak'ah after",
       position: "after",
       why: 'Part of the twelve regular Sunnah prayers. The Prophet \uFDFA said: "Whoever prays twelve rak\'ahs during the day and night, a house will be built for him in Paradise." (Muslim)',
+      whyAr:
+        "قال رسول الله ﷺ: «من صلى في يوم وليلة ثنتي عشرة ركعة بُني له بيت في الجنة»، ومنها: ركعتان بعد الظهر. (صحيح مسلم)",
     },
   ],
   Asr: [],
@@ -895,6 +901,8 @@ const SUNNAH_DATA = {
       label: "2 Rak'ah after",
       position: "after",
       why: "Part of the twelve regular Sunnah prayers that the Prophet \uFDFA used to observe consistently. A house is built in Paradise for whoever maintains them. (Muslim)",
+      whyAr:
+        "قال رسول الله ﷺ: «من صلى في يوم وليلة ثنتي عشرة ركعة بُني له بيت في الجنة»، ومنها: ركعتان بعد المغرب. (صحيح مسلم)",
     },
   ],
   Isha: [
@@ -903,6 +911,8 @@ const SUNNAH_DATA = {
       label: "2 Rak'ah after",
       position: "after",
       why: 'Part of the twelve regular Sunnah prayers. The Prophet \uFDFA said: "Whoever prays twelve rak\'ahs during the day and night, a house will be built for him in Paradise." (Muslim)',
+      whyAr:
+        "قال رسول الله ﷺ: «من صلى في يوم وليلة ثنتي عشرة ركعة بُني له بيت في الجنة»، ومنها: ركعتان بعد العشاء. (صحيح مسلم)",
     },
   ],
 };
@@ -916,6 +926,30 @@ const PRAYER_WHY = {
     "“The first prayer of the night. Whoever prays the Sunnah after it is like one who has stood (in prayer) for part of the night.”",
   Isha: 'The Prophet \uFDFA said: "If they knew what was in the Isha and Fajr prayers, they would come to them even if they had to crawl." (Bukhari & Muslim)',
 };
+
+const PRAYER_WHY_AR = {
+  Fajr: "قال رسول الله ﷺ: «من صلى الغداة في جماعة ثم قعد يذكر الله حتى تطلع الشمس ثم صلى ركعتين كانت له كأجر حجة وعمرة تامة تامة تامة». (رواه الترمذي)",
+  Dhuhr:
+    "صلاة الظهر من أعظم الصلوات، وفيها السنن الرواتب المؤكدة التي حافظ عليها النبي ﷺ، ومن حافظ على الرواتب بُني له بيت في الجنة. (صحيح مسلم)",
+  Asr: "قال رسول الله ﷺ: «من ترك صلاة العصر فقد حبط عمله». (صحيح البخاري)",
+  Maghrib:
+    "المغرب أول صلاة الليل، وقد حافظ النبي ﷺ على سنة المغرب بعدها، وهي من الرواتب التي ورد فضلها العظيم. (صحيح مسلم)",
+  Isha: "قال رسول الله ﷺ: «ولو يعلمون ما في العتمة والصبح لأتوهما ولو حبوًا». (صحيح البخاري وصحيح مسلم)",
+};
+
+function getLocalizedPrayerWhy(prayer) {
+  if (currentLanguage === LANG_AR) {
+    return PRAYER_WHY_AR[prayer] || PRAYER_WHY[prayer] || "";
+  }
+  return PRAYER_WHY[prayer] || "";
+}
+
+function getLocalizedSunnahWhy(sunnah) {
+  if (currentLanguage === LANG_AR) {
+    return sunnah.whyAr || sunnah.why || "";
+  }
+  return sunnah.why || "";
+}
 
 function mountTemplate(id) {
   const target = document.getElementById("app");
@@ -1351,7 +1385,6 @@ async function initMain() {
 
   // Schedule athan for all remaining prayers today
   scheduleAthanForAllPrayers(times);
-  scheduleJumuahReminder(times);
   startAthanDailyRescheduler(loc, method);
 
   // Setup hidden button handlers
@@ -1441,7 +1474,6 @@ function loadAudioPreferences() {
   const raw = localStorage.getItem(AUDIO_PREFS_KEY);
   if (!raw) {
     salawatIntervalMinutes = DEFAULT_SALAWAT_INTERVAL_MINUTES;
-    jumuahReminderEnabled = true;
     applyAudioMuteState();
     return;
   }
@@ -1453,15 +1485,10 @@ function loadAudioPreferences() {
     salawatIntervalMinutes = normalizeSalawatInterval(
       prefs.salawatIntervalMinutes,
     );
-    jumuahReminderEnabled =
-      prefs.jumuahReminderEnabled === undefined
-        ? true
-        : Boolean(prefs.jumuahReminderEnabled);
   } catch {
     isAthanMuted = false;
     isSalawatMuted = false;
     salawatIntervalMinutes = DEFAULT_SALAWAT_INTERVAL_MINUTES;
-    jumuahReminderEnabled = true;
   }
 
   applyAudioMuteState();
@@ -1474,7 +1501,6 @@ function saveAudioPreferences() {
       athanMuted: isAthanMuted,
       salawatMuted: isSalawatMuted,
       salawatIntervalMinutes,
-      jumuahReminderEnabled,
     }),
   );
 }
@@ -1589,62 +1615,26 @@ function setSalawatIntervalMinutes(nextMinutes) {
   if (isMini) startSalawatProgressSyncTimer();
 }
 
-function syncJumuahReminderSettingsUI() {
-  const toggle = document.getElementById("jumuah-reminder-toggle");
-  if (!toggle) return;
-  toggle.checked = Boolean(jumuahReminderEnabled);
-}
+function playJumuahReminderAfterAthan() {
+  if (isMini) return;
 
-function clearJumuahReminderSchedule() {
-  if (jumuahReminderTimeoutId) {
-    clearTimeout(jumuahReminderTimeoutId);
-    jumuahReminderTimeoutId = null;
-  }
-}
-
-function playJumuahReminder() {
-  if (!jumuahReminderEnabled || isMini) return;
-
-  const todayKey = getDateKey();
-  if (lastJumuahReminderDateKey === todayKey) return;
-
-  lastJumuahReminderDateKey = todayKey;
   jumuahReminderAudio.currentTime = 0;
   jumuahReminderAudio.play().catch((err) => {
-    window.logger.warn("Failed to play Jumu'ah reminder:", err?.message || err);
+    window.logger.warn(
+      "Failed to play Jumu'ah reminder after Athan:",
+      err?.message || err,
+    );
   });
 }
 
-function scheduleJumuahReminder(times) {
-  clearJumuahReminderSchedule();
-  if (!jumuahReminderEnabled || isMini) return;
-
-  const now = new Date();
-  if (now.getDay() !== 4) return; // Thursday
-
-  const asrTime = times?.Asr;
-  if (!(asrTime instanceof Date)) return;
-
-  const reminderAt = new Date(asrTime.getTime() + 60 * 60 * 1000);
-  const delay = reminderAt.getTime() - now.getTime();
-
-  if (delay > 0) {
-    jumuahReminderTimeoutId = setTimeout(() => {
-      playJumuahReminder();
-    }, delay);
-    return;
+function shouldChainJumuahAfterAthan(prayerName, prayerTime) {
+  if (isMini) return false;
+  if (!prayerName || !["Asr", "Maghrib", "Isha"].includes(prayerName)) {
+    return false;
   }
 
-  if (delay >= -ATHAN_STARTUP_GRACE_MS) {
-    playJumuahReminder();
-  }
-}
-
-function setJumuahReminderEnabled(nextValue) {
-  jumuahReminderEnabled = Boolean(nextValue);
-  syncJumuahReminderSettingsUI();
-  saveAudioPreferences();
-  scheduleJumuahReminder(currentPrayerTimes);
+  const reference = prayerTime instanceof Date ? prayerTime : new Date();
+  return reference.getDay() === 4; // Thursday
 }
 
 function getSalawatRemainingTime() {
@@ -1659,24 +1649,15 @@ function getSalawatRemainingTime() {
 
 function initSalawatSettingsUI() {
   const select = document.getElementById("salawat-interval-select");
-  const jumuahToggle = document.getElementById("jumuah-reminder-toggle");
   if (!select) return;
 
   syncSalawatSettingsUI();
-  syncJumuahReminderSettingsUI();
 
   if (select.dataset.bound === "1") return;
   select.dataset.bound = "1";
   select.addEventListener("change", () => {
     setSalawatIntervalMinutes(select.value);
   });
-
-  if (jumuahToggle && jumuahToggle.dataset.bound !== "1") {
-    jumuahToggle.dataset.bound = "1";
-    jumuahToggle.addEventListener("change", () => {
-      setJumuahReminderEnabled(jumuahToggle.checked);
-    });
-  }
 }
 
 function getRandomAzkar() {
@@ -1878,21 +1859,15 @@ function setupAudioPreferencesSync() {
 
     // Store previous interval to detect if it changed
     const previousInterval = salawatIntervalMinutes;
-    const previousJumuahEnabled = jumuahReminderEnabled;
 
     loadAudioPreferences();
     syncAudioToggleUI();
     syncSalawatSettingsUI();
-    syncJumuahReminderSettingsUI();
 
     // Only restart scheduler if the interval itself changed
     // Don't restart for mute/unmute changes to avoid resetting countdown
     if (previousInterval !== salawatIntervalMinutes && !isMini) {
       startSalawatReminderScheduler();
-    }
-
-    if (previousJumuahEnabled !== jumuahReminderEnabled && !isMini) {
-      scheduleJumuahReminder(currentPrayerTimes);
     }
 
     if (isMini) {
@@ -3060,26 +3035,39 @@ function renderPrayerList(times) {
     // Why? button shows explanation popup
     const whyBtn = prayerItem.querySelector(".why-btn");
     if (whyBtn) {
-      whyBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        showWhyPopup(PRAYER_WHY[prayer] || "", whyBtn);
+      whyBtn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        showWhyPopup(getLocalizedPrayerWhy(prayer), whyBtn);
+      });
+    }
+
+    const togglePrayer = () => {
+      if (isMarked && canUnmarkPrayer) {
+        unmarkPrayer(prayer);
+      } else if (!isMarked && isPast) {
+        markPrayer(prayer);
+        celebrateMark();
+      } else {
+        return;
+      }
+      renderPrayerList(times);
+      updateProgress({ playSoundOnReward: true });
+    };
+
+    const checkboxEl = prayerItem.querySelector(".prayer-checkbox");
+    if (checkboxEl) {
+      checkboxEl.addEventListener("click", (event) => {
+        event.stopPropagation();
+        togglePrayer();
       });
     }
 
     // Click on the card to toggle mark/unmark
     if (isPast || isMarked) {
       prayerItem.style.cursor = "pointer";
-      prayerItem.addEventListener("click", () => {
-        if (isMarked && canUnmarkPrayer) {
-          unmarkPrayer(prayer);
-        } else if (!isMarked && isPast) {
-          markPrayer(prayer);
-          celebrateMark();
-        } else {
-          return;
-        }
-        renderPrayerList(times);
-        updateProgress({ playSoundOnReward: true });
+      prayerItem.addEventListener("click", (event) => {
+        if (event.target.closest(".why-btn")) return;
+        togglePrayer();
       });
     }
 
@@ -3172,26 +3160,39 @@ function buildSunnahItem(s, isPast, isWithinUnmarkWindow, markedSunnah, times) {
   // Why? button shows explanation popup
   const whyBtn = item.querySelector(".why-btn");
   if (whyBtn) {
-    whyBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      showWhyPopup(s.why || "", whyBtn);
+    whyBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      showWhyPopup(getLocalizedSunnahWhy(s), whyBtn);
+    });
+  }
+
+  const toggleSunnah = () => {
+    if (isMarked && isWithinUnmarkWindow) {
+      unmarkSunnah(s.id);
+    } else if (!isMarked && isPast) {
+      markSunnah(s.id);
+      celebrateMark();
+    } else {
+      return;
+    }
+    renderPrayerList(times);
+    updateProgress({ playSoundOnReward: true });
+  };
+
+  const checkboxEl = item.querySelector(".sunnah-checkbox");
+  if (checkboxEl) {
+    checkboxEl.addEventListener("click", (event) => {
+      event.stopPropagation();
+      toggleSunnah();
     });
   }
 
   // Click on the sunnah card to toggle mark/unmark
   if (isPast || isMarked) {
     item.style.cursor = "pointer";
-    item.addEventListener("click", () => {
-      if (isMarked && isWithinUnmarkWindow) {
-        unmarkSunnah(s.id);
-      } else if (!isMarked && isPast) {
-        markSunnah(s.id);
-        celebrateMark();
-      } else {
-        return;
-      }
-      renderPrayerList(times);
-      updateProgress({ playSoundOnReward: true });
+    item.addEventListener("click", (event) => {
+      if (event.target.closest(".why-btn")) return;
+      toggleSunnah();
     });
   }
 
@@ -3384,8 +3385,8 @@ function startCountdown(el, target) {
 }
 
 // Play athan sound
-function playAthan() {
-  window.logger.info("Playing Athan");
+function playAthan(prayerName = null, prayerTime = null) {
+  window.logger.info(`Playing Athan${prayerName ? ` for ${prayerName}` : ""}`);
 
   // Athan always has playback priority over salawat.
   if (isSalawatPlaying || (!salawatAudio.paused && !salawatAudio.ended)) {
@@ -3394,21 +3395,32 @@ function playAthan() {
     resumeAzkarAfterSalawat();
   }
 
+  shouldPlayJumuahAfterCurrentAthan = shouldChainJumuahAfterAthan(
+    prayerName,
+    prayerTime,
+  );
+
   isAthanPlaying = true;
   athanAudio.currentTime = 0;
   athanAudio.play().catch((err) => {
     isAthanPlaying = false;
+    shouldPlayJumuahAfterCurrentAthan = false;
     window.logger.error("Failed to play athan:", err);
   });
 }
 
 athanAudio.addEventListener("ended", () => {
   isAthanPlaying = false;
+
+  if (!shouldPlayJumuahAfterCurrentAthan) return;
+  shouldPlayJumuahAfterCurrentAthan = false;
+  playJumuahReminderAfterAthan();
 });
 
 athanAudio.addEventListener("pause", () => {
   if (athanAudio.ended || athanAudio.currentTime === 0) {
     isAthanPlaying = false;
+    shouldPlayJumuahAfterCurrentAthan = false;
   }
 });
 
@@ -3432,7 +3444,7 @@ function scheduleAthanForAllPrayers(times) {
     if (delay > 0) {
       const timeoutId = setTimeout(() => {
         window.logger.info(`Athan time for ${prayer}`);
-        playAthan();
+        playAthan(prayer, prayerTime);
       }, delay);
       athanTimeoutIds.push(timeoutId);
       return;
@@ -3443,7 +3455,7 @@ function scheduleAthanForAllPrayers(times) {
       window.logger.info(
         `Athan within startup grace for ${prayer} (${Math.abs(Math.round(delay / 1000))}s late)`,
       );
-      playAthan();
+      playAthan(prayer, prayerTime);
     }
   });
 }
@@ -3474,6 +3486,5 @@ function startAthanDailyRescheduler(loc, method) {
     renderPrayerList(times);
     populateCarousel(times, nextPrayer);
     scheduleAthanForAllPrayers(times);
-    scheduleJumuahReminder(times);
   }, 30000);
 }

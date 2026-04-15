@@ -89,6 +89,8 @@ let currentLocation = null;
 let currentCalculationMethod = null;
 let nextPrayerTimerId = null;
 let miniUpdateTimerId = null;
+let miniCountdownIntervalId = null;
+let currentAthanPrayerName = null;
 let mascotReactionTimeoutId = null;
 let lightModeEnabled = false;
 let rerenderCarousel = null;
@@ -1066,7 +1068,7 @@ function formatLocationLine(loc) {
       ? `${city}${separator}${countryName}`
       : city || countryName || "Unknown";
 
-  return `${t("locationPrefix")} ${locationLabel}`;
+  return locationLabel;
 }
 
 function localizeCityName(rawCity) {
@@ -2687,19 +2689,31 @@ function startPupilFollowTarget(objectId, circleSelector) {
 async function updateMiniDisplay() {
   // Recalculate prayer times to ensure mini overlay stays in sync
   if (currentLocation && currentCalculationMethod) {
-    const { nextPrayer, nextPrayerTime } = getPrayerTimes(
-      currentLocation.latitude,
-      currentLocation.longitude,
-      currentCalculationMethod,
-      currentLocation.timezone,
-    );
-
     const miniTitleEl = document.getElementById("mini-title");
-    if (miniTitleEl) {
-      miniTitleEl.textContent = `${getLocalizedPrayerName(nextPrayer)} ${t("after")}`;
-    }
+    const miniCountEl = document.getElementById("mini-count");
 
-    startCountdown(document.getElementById("mini-count"), nextPrayerTime);
+    if (isAthanPlaying && currentAthanPrayerName) {
+      if (miniTitleEl) {
+        miniTitleEl.textContent = getLocalizedPrayerName(
+          currentAthanPrayerName,
+        );
+      }
+      if (miniCountEl) miniCountEl.textContent = `🕌 ${t("now")}`;
+      clearMiniCountdown();
+    } else {
+      const { nextPrayer, nextPrayerTime } = getPrayerTimes(
+        currentLocation.latitude,
+        currentLocation.longitude,
+        currentCalculationMethod,
+        currentLocation.timezone,
+      );
+
+      if (miniTitleEl) {
+        miniTitleEl.textContent = `${getLocalizedPrayerName(nextPrayer)} ${t("after")}`;
+      }
+
+      startCountdown(miniCountEl, nextPrayerTime, nextPrayer);
+    }
   }
 
   // Reschedule the next update
@@ -2734,7 +2748,11 @@ async function initMini() {
     miniTitleEl.textContent = `${getLocalizedPrayerName(nextPrayer)} ${t("after")}`;
   }
 
-  startCountdown(document.getElementById("mini-count"), nextPrayerTime);
+  startCountdown(
+    document.getElementById("mini-count"),
+    nextPrayerTime,
+    nextPrayer,
+  );
 
   // Start periodic updates for mini overlay
   if (miniUpdateTimerId) clearTimeout(miniUpdateTimerId);
@@ -2769,21 +2787,88 @@ async function initMini() {
 function updateDates() {
   const now = new Date();
 
-  // Gregorian date
-  const gregorianOptions = { weekday: "long", month: "long", day: "numeric" };
-  const gregorianLocale = currentLanguage === LANG_AR ? "ar-SA" : "en-US";
-  const gregorianDate = now.toLocaleDateString(
-    gregorianLocale,
-    gregorianOptions,
-  );
-  document.getElementById("date-gregorian").textContent = gregorianDate;
+  const gregorianEl = document.getElementById("date-gregorian");
+  const hijriEl = document.getElementById("date-hijri");
 
-  // Hijri date (approximation - you can use a library like hijri-date for accuracy)
-  const hijriDate = toHijri(now);
-  document.getElementById("date-hijri").textContent = hijriDate;
+  if (gregorianEl) {
+    gregorianEl.textContent = formatMiladiDate(now);
+  }
+
+  if (hijriEl) {
+    hijriEl.textContent = formatHijriDate(now);
+  }
 }
 
-function toHijri(date) {
+function formatMiladiDate(date) {
+  const locale = currentLanguage === LANG_AR ? "ar-EG" : "en-GB";
+  const parts = formatCalendarParts(date, locale, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+
+  if (!parts) {
+    const fallback = date.toLocaleDateString(locale, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    });
+    return fallback;
+  }
+
+  const day = parts.day;
+  const month = parts.month;
+  const weekday = parts.weekday;
+
+  if (currentLanguage === LANG_AR) {
+    return `${weekday}، ${day} ${month}`;
+  }
+
+  return `${day} ${month}, ${weekday}`;
+}
+
+function formatHijriDate(date) {
+  const locale =
+    currentLanguage === LANG_AR
+      ? "ar-SA-u-ca-islamic-umalqura"
+      : "en-US-u-ca-islamic-umalqura";
+  const parts = formatCalendarParts(date, locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
+  if (parts) {
+    const day = parts.day;
+    const month = parts.month;
+    const year = parts.year;
+
+    if (currentLanguage === LANG_AR) {
+      return `${day} ${month} ${year}`;
+    }
+
+    return `${day} ${month}, ${year}`;
+  }
+
+  return toHijri(date, { compact: true });
+}
+
+function formatCalendarParts(date, locale, options) {
+  try {
+    const parts = new Intl.DateTimeFormat(locale, options).formatToParts(date);
+    return {
+      day: parts.find((part) => part.type === "day")?.value || "",
+      month: parts.find((part) => part.type === "month")?.value || "",
+      weekday: parts.find((part) => part.type === "weekday")?.value || "",
+      year: parts.find((part) => part.type === "year")?.value || "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+function toHijri(date, options = {}) {
+  const { compact = false } = options;
   // Simple approximation - for production use a proper Hijri calendar library
   const gregorianYear = date.getFullYear();
   const gregorianMonthIndex = date.getMonth();
@@ -2835,6 +2920,13 @@ function toHijri(date) {
     currentLanguage === LANG_AR
       ? new Intl.NumberFormat("ar").format(hijriYear)
       : String(hijriYear);
+
+  if (compact) {
+    if (currentLanguage === LANG_AR) {
+      return `${dayLabel}، ${hijriMonth}`;
+    }
+    return `${dayLabel}, ${hijriMonth}`;
+  }
 
   return `${dayLabel} ${hijriMonth} ${yearLabel}`;
 }
@@ -3361,7 +3453,18 @@ function updateProgress(options = {}) {
   queueDailyProgressSync();
 }
 
-function startCountdown(el, target) {
+function clearMiniCountdown() {
+  if (miniCountdownIntervalId) {
+    clearInterval(miniCountdownIntervalId);
+    miniCountdownIntervalId = null;
+  }
+}
+
+function startCountdown(el, target, prayerName = null) {
+  if (!el || !(target instanceof Date) || Number.isNaN(target.getTime()))
+    return;
+  clearMiniCountdown();
+
   let athanPlayed = false;
 
   const update = () => {
@@ -3370,7 +3473,7 @@ function startCountdown(el, target) {
     // Play athan when prayer time arrives (within 1 second window)
     if (diff <= 0 && diff > -1000 && !athanPlayed) {
       athanPlayed = true;
-      playAthan();
+      playAthan(prayerName, target);
     }
 
     if (diff <= 0) return (el.textContent = `🕌 ${t("now")}`);
@@ -3381,7 +3484,7 @@ function startCountdown(el, target) {
     el.textContent = `${h}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
   };
   update();
-  setInterval(update, 1000);
+  miniCountdownIntervalId = setInterval(update, 1000);
 }
 
 // Play athan sound
@@ -3401,9 +3504,12 @@ function playAthan(prayerName = null, prayerTime = null) {
   );
 
   isAthanPlaying = true;
+  currentAthanPrayerName = prayerName || currentAthanPrayerName;
   athanAudio.currentTime = 0;
+  if (isMini) updateMiniDisplay();
   athanAudio.play().catch((err) => {
     isAthanPlaying = false;
+    currentAthanPrayerName = null;
     shouldPlayJumuahAfterCurrentAthan = false;
     window.logger.error("Failed to play athan:", err);
   });
@@ -3411,6 +3517,8 @@ function playAthan(prayerName = null, prayerTime = null) {
 
 athanAudio.addEventListener("ended", () => {
   isAthanPlaying = false;
+  currentAthanPrayerName = null;
+  if (isMini) updateMiniDisplay();
 
   if (!shouldPlayJumuahAfterCurrentAthan) return;
   shouldPlayJumuahAfterCurrentAthan = false;
@@ -3420,7 +3528,9 @@ athanAudio.addEventListener("ended", () => {
 athanAudio.addEventListener("pause", () => {
   if (athanAudio.ended || athanAudio.currentTime === 0) {
     isAthanPlaying = false;
+    currentAthanPrayerName = null;
     shouldPlayJumuahAfterCurrentAthan = false;
+    if (isMini) updateMiniDisplay();
   }
 });
 

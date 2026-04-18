@@ -41,8 +41,19 @@ const logger = setupLogging(isDev);
 // ------------------ ICON PATH ------------------
 function getIconPath() {
   const candidates = isDev
-    ? [path.join(process.cwd(), "assets/logo/logo.png")]
+    ? [
+        path.join(process.cwd(), "assets/shop/vector_mascot_clean_1.png"),
+        path.join(process.cwd(), "assets/logo/logo.png"),
+      ]
     : [
+        path.join(
+          process.resourcesPath,
+          "app.asar/assets/shop/vector_mascot_clean_1.png",
+        ),
+        path.join(
+          process.resourcesPath,
+          "app/assets/shop/vector_mascot_clean_1.png",
+        ),
         path.join(
           process.resourcesPath,
           "app.asar/.vite/renderer/main_window/logo/logo.png",

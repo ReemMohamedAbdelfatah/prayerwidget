@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Coin icon">
+  <ellipse cx="12" cy="12" rx="9" ry="9" fill="#f5a623"/>
+  <ellipse cx="12" cy="12" rx="7" ry="7" fill="#ffcc4d"/>
+  <ellipse cx="12" cy="8.1" rx="4.9" ry="1.9" fill="#ffd977" opacity="0.9"/>
+  <circle cx="12" cy="12" r="2.8" fill="none" stroke="#c57f00" stroke-width="1.4"/>
+  <path d="M12 9.8v4.4M10.2 12h3.6" stroke="#c57f00" stroke-width="1.4" stroke-linecap="round"/>
+</svg>

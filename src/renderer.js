@@ -181,6 +181,7 @@ const I18N = {
     shopItemEidThobe: "Eid Thobe",
     shopItemAhlanRamadan: "Ahlan Ramadan",
     shopItemRamadanBlink: "Ramadan Blink",
+    shopItemWithoutHeadcover: "Without Headcover",
     shopErrItemNotFound: "Item not found",
     shopErrAlreadyOwned: "Already owned",
     shopErrNotEnoughCoins: "Not enough coins",
@@ -263,6 +264,7 @@ const I18N = {
     shopItemEidThobe: "ثوب العيد",
     shopItemAhlanRamadan: "أهلاً رمضان",
     shopItemRamadanBlink: "أهلاً رمضان 2",
+    shopItemWithoutHeadcover: "بدون غطاء الرأس",
     shopErrItemNotFound: "العنصر غير موجود",
     shopErrAlreadyOwned: "العنصر مملوك بالفعل",
     shopErrNotEnoughCoins: "العملات غير كافية",
@@ -553,6 +555,7 @@ function getLocalizedShopItemName(item) {
     "outfit-eid-thobe": t("shopItemEidThobe"),
     "outfit-ahlan-ramadan": t("shopItemAhlanRamadan"),
     "outfit-ramadan-blink": t("shopItemRamadanBlink"),
+    "outfit-without-headcover": t("shopItemWithoutHeadcover"),
   };
 
   return map[item.id] || item.name;
@@ -2270,10 +2273,20 @@ function setPrayerHistory(history) {
   localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
 }
 
+function updateMainStreakBadge() {
+  const streakEl = document.getElementById("streak-count");
+  if (!streakEl) return;
+
+  const history = getPrayerHistory();
+  const currentStreak = computeCurrentStreak(history);
+  streakEl.textContent = String(currentStreak);
+}
+
 function syncTodayHistory() {
   const history = getPrayerHistory();
   history[getDateKey()] = getMarkedPrayers();
   setPrayerHistory(history);
+  updateMainStreakBadge();
 }
 
 function renderProgressPage(view = "monthly") {
@@ -3097,7 +3110,7 @@ function renderPrayerList(times) {
 
     // Render main prayer item
     const prayerItem = document.createElement("div");
-    prayerItem.className = `prayer-item${!isPast && !isMarked ? " prayer-item-dimmed" : ""}`;
+    prayerItem.className = "prayer-item";
     prayerItem.setAttribute("data-prayer", prayer.toLowerCase());
 
     prayerItem.innerHTML = `
@@ -3136,7 +3149,7 @@ function renderPrayerList(times) {
     const togglePrayer = () => {
       if (isMarked && canUnmarkPrayer) {
         unmarkPrayer(prayer);
-      } else if (!isMarked && isPast) {
+      } else if (!isMarked) {
         markPrayer(prayer);
         celebrateMark();
       } else {
@@ -3155,13 +3168,11 @@ function renderPrayerList(times) {
     }
 
     // Click on the card to toggle mark/unmark
-    if (isPast || isMarked) {
-      prayerItem.style.cursor = "pointer";
-      prayerItem.addEventListener("click", (event) => {
-        if (event.target.closest(".why-btn")) return;
-        togglePrayer();
-      });
-    }
+    prayerItem.style.cursor = "pointer";
+    prayerItem.addEventListener("click", (event) => {
+      if (event.target.closest(".why-btn")) return;
+      togglePrayer();
+    });
 
     // Render "after" sunnah sub-items
     afterSunnahs.forEach((s) => {
@@ -3226,7 +3237,7 @@ function buildSunnahItem(s, isPast, isWithinUnmarkWindow, markedSunnah, times) {
   const isMarked = markedSunnah.includes(s.id);
   const labelText = localizeSunnahLabel(s.label);
   const item = document.createElement("div");
-  item.className = `sunnah-item${!isPast && !isMarked ? " sunnah-item-dimmed" : ""}`;
+  item.className = "sunnah-item";
 
   item.innerHTML = `
     <div class="sunnah-checkbox ${isMarked ? "checked" : ""}">
@@ -3261,7 +3272,7 @@ function buildSunnahItem(s, isPast, isWithinUnmarkWindow, markedSunnah, times) {
   const toggleSunnah = () => {
     if (isMarked && isWithinUnmarkWindow) {
       unmarkSunnah(s.id);
-    } else if (!isMarked && isPast) {
+    } else if (!isMarked) {
       markSunnah(s.id);
       celebrateMark();
     } else {
@@ -3280,13 +3291,11 @@ function buildSunnahItem(s, isPast, isWithinUnmarkWindow, markedSunnah, times) {
   }
 
   // Click on the sunnah card to toggle mark/unmark
-  if (isPast || isMarked) {
-    item.style.cursor = "pointer";
-    item.addEventListener("click", (event) => {
-      if (event.target.closest(".why-btn")) return;
-      toggleSunnah();
-    });
-  }
+  item.style.cursor = "pointer";
+  item.addEventListener("click", (event) => {
+    if (event.target.closest(".why-btn")) return;
+    toggleSunnah();
+  });
 
   return item;
 }

@@ -16,30 +16,37 @@ const CATALOG = [
   {
     id: "outfit-kofie",
     name: "Kofie Outfit",
-    price: 120,
+    price: 1200,
     icon: "./shop/kofie.svg",
     asset: "./shop/kofie.svg",
   },
   {
     id: "outfit-eid-thobe",
     name: "Eid Thobe",
-    price: 260,
+    price: 2600,
     icon: "./shop/Eid%20thobe.svg",
     asset: "./shop/Eid%20thobe.svg",
   },
   {
     id: "outfit-ahlan-ramadan",
     name: "Ahlan Ramadan",
-    price: 300,
+    price: 3000,
     icon: "./shop/Ahlan%20Ramadan.svg",
     asset: "./shop/Ahlan%20Ramadan.svg",
   },
   {
     id: "outfit-ramadan-blink",
     name: "Ramadan Blink",
-    price: 340,
+    price: 3400,
     icon: "./shop/Ramadan-blink.svg",
     asset: "./shop/Ramadan-blink.svg",
+  },
+  {
+    id: "outfit-without-headcover",
+    name: "Without Headcover",
+    price: 2800,
+    icon: "./shop/without_headcover.svg",
+    asset: "./shop/without_headcover.svg",
   },
 ];
 

@@ -198,6 +198,22 @@ const I18N = {
     free: "Free",
     premium: "Premium",
     progressCompleteToday: "Complete Today",
+    progressPageTitle: "Prayer Progress",
+    progressLast7Days: "Last 7 days",
+    progressWeekly: "Weekly",
+    progressMonthly: "Monthly",
+    progressYearly: "Yearly",
+    progressAverageCompletion: "Average Completion",
+    progressCompleteDays: "Complete Days",
+    progressCurrentStreak: "Current Streak",
+    progressBestStreak: "Best Streak",
+    progressLegendMissed: "Missed",
+    progressLegendPrayed: "Prayed",
+    progressPrayersWord: "prayers",
+    progressPreviousMonth: "Previous month",
+    progressNextMonth: "Next month",
+    progressAccessGuest: "Sign in to access Progress",
+    progressLockedUpgrade: "Upgrade to unlock monthly and yearly analytics",
   },
   [LANG_AR]: {
     greeting: "السلام عليكم",
@@ -281,6 +297,22 @@ const I18N = {
     free: "مجاني",
     premium: "مميز",
     progressCompleteToday: "إكمال اليوم",
+    progressPageTitle: "تقرير الصلاه",
+    progressLast7Days: "آخر 7 أيام",
+    progressWeekly: "أسبوعي",
+    progressMonthly: "شهري",
+    progressYearly: "سنوي",
+    progressAverageCompletion: "متوسط الإكمال",
+    progressCompleteDays: "الأيام المكتملة",
+    progressCurrentStreak: "المداومه الحاليه دون انقطاع",
+    progressBestStreak: "افضل مداومه دون انقطاع",
+    progressLegendMissed: "غير مؤداة",
+    progressLegendPrayed: "مؤداة",
+    progressPrayersWord: "صلوات",
+    progressPreviousMonth: "الشهر السابق",
+    progressNextMonth: "الشهر التالي",
+    progressAccessGuest: "سجل الدخول للوصول إلى صفحة التقدّم",
+    progressLockedUpgrade: "قم بالترقية لفتح التحليلات الشهرية والسنوية",
   },
 };
 
@@ -347,7 +379,7 @@ function syncProgressTabAccessUI() {
     btn.classList.toggle("locked", isGuest);
     btn.setAttribute(
       "title",
-      isGuest ? "Sign in to access Progress" : "Progress",
+      isGuest ? t("progressAccessGuest") : t("progress"),
     );
     btn.setAttribute("aria-disabled", isGuest ? "true" : "false");
   });
@@ -396,7 +428,13 @@ function syncProgressViewAccessUI() {
     btn.dataset.locked = isLocked ? "1" : "0";
     btn.setAttribute(
       "title",
-      isLocked ? "Upgrade to unlock monthly and yearly analytics" : view || "",
+      isLocked
+        ? t("progressLockedUpgrade")
+        : view === "weekly"
+          ? t("progressWeekly")
+          : view === "monthly"
+            ? t("progressMonthly")
+            : t("progressYearly"),
     );
   });
 
@@ -725,6 +763,38 @@ function applyLanguageUI() {
   const pointsBadge = document.getElementById("points-badge");
   if (pointsBadge) pointsBadge.setAttribute("title", t("todaysPoints"));
 
+  const progressPageTitle = document.querySelector(".progress-page-title");
+  if (progressPageTitle) progressPageTitle.textContent = t("progressPageTitle");
+
+  const weeklyBtn = document.querySelector(
+    '.view-toggle-btn[data-view="weekly"]',
+  );
+  if (weeklyBtn) weeklyBtn.textContent = t("progressWeekly");
+
+  const monthlyBtn = document.querySelector(
+    '.view-toggle-btn[data-view="monthly"]',
+  );
+  if (monthlyBtn) monthlyBtn.textContent = t("progressMonthly");
+
+  const yearlyBtn = document.querySelector(
+    '.view-toggle-btn[data-view="yearly"]',
+  );
+  if (yearlyBtn) yearlyBtn.textContent = t("progressYearly");
+
+  const missedLegend = document.querySelector(
+    ".progress-legend .legend-item .legend-none",
+  )?.parentElement;
+  if (missedLegend) {
+    missedLegend.innerHTML = `<span class="legend-square legend-none"></span> ${t("progressLegendMissed")}`;
+  }
+
+  const prayedLegend = document.querySelector(
+    ".progress-legend .legend-item .legend-full",
+  )?.parentElement;
+  if (prayedLegend) {
+    prayedLegend.innerHTML = `<span class="legend-square legend-full"></span> ${t("progressLegendPrayed")}`;
+  }
+
   const shopTitleText = document.getElementById("shop-title-text");
   if (shopTitleText) shopTitleText.textContent = t("shopTitle");
 
@@ -824,6 +894,7 @@ function applyLanguageUI() {
       renderPrayerList(currentPrayerTimes);
     }
     updateProgress();
+    renderProgressPage(currentProgressView);
   }
 }
 
@@ -2310,6 +2381,7 @@ function renderProgressPage(view = "monthly") {
   syncProgressViewAccessUI();
 
   const daysBack = view === "weekly" ? 7 : view === "yearly" ? 365 : 30;
+  const locale = currentLanguage === LANG_AR ? "ar-EG" : "en-US";
   const history = getPrayerHistory();
   const isWeeklyView = view === "weekly";
   const isMonthlyView = view === "monthly";
@@ -2322,17 +2394,17 @@ function renderProgressPage(view = "monthly") {
 
   monthName.textContent =
     view === "weekly"
-      ? "Last 7 days"
+      ? t("progressLast7Days")
       : view === "yearly"
         ? new Date(
             new Date().getFullYear(),
             yearlyCalendarMonth,
             1,
-          ).toLocaleDateString("en-US", {
+          ).toLocaleDateString(locale, {
             month: "long",
             year: "numeric",
           })
-        : new Date().toLocaleDateString("en-US", {
+        : new Date().toLocaleDateString(locale, {
             month: "long",
             year: "numeric",
           });
@@ -2341,7 +2413,7 @@ function renderProgressPage(view = "monthly") {
   const completeDays = computeCompleteDays(history, daysBack);
   const currentStreak = computeCurrentStreak(history);
   const bestStreak = computeBestStreak(history);
-  const currentMonthTitle = new Date().toLocaleDateString("en-US", {
+  const currentMonthTitle = new Date().toLocaleDateString(locale, {
     month: "long",
     year: "numeric",
   });
@@ -2349,19 +2421,19 @@ function renderProgressPage(view = "monthly") {
   analyticsEl.innerHTML = `
     <div class="analytics-grid">
       <div class="analytics-card">
-        <div class="analytics-label">Average Completion</div>
+        <div class="analytics-label">${t("progressAverageCompletion")}</div>
         <div class="analytics-value">${averageCompletion}%</div>
       </div>
       <div class="analytics-card">
-        <div class="analytics-label">Complete Days</div>
+        <div class="analytics-label">${t("progressCompleteDays")}</div>
         <div class="analytics-value">${completeDays}</div>
       </div>
       <div class="analytics-card">
-        <div class="analytics-label">Current Streak</div>
+        <div class="analytics-label">${t("progressCurrentStreak")}</div>
         <div class="analytics-value">${currentStreak}</div>
       </div>
       <div class="analytics-card">
-        <div class="analytics-label">Best Streak</div>
+        <div class="analytics-label">${t("progressBestStreak")}</div>
         <div class="analytics-value">${bestStreak}</div>
       </div>
     </div>
@@ -2373,7 +2445,10 @@ function renderProgressPage(view = "monthly") {
     const monthEnd = new Date(year, yearlyCalendarMonth + 1, 0);
     const leadingEmpty = monthStart.getDay();
     const daysInMonth = monthEnd.getDate();
-    const weekdayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const weekdayLabels = Array.from({ length: 7 }, (_, idx) => {
+      const d = new Date(2026, 0, 4 + idx);
+      return d.toLocaleDateString(locale, { weekday: "short" });
+    });
 
     const cells = [];
     for (let i = 0; i < leadingEmpty; i++) {
@@ -2395,13 +2470,13 @@ function renderProgressPage(view = "monthly") {
 
       cells.push(`
         <div class="progress-cal-day ${stateClass}" title="${date.toLocaleDateString(
-          "en-US",
+          locale,
           {
             weekday: "long",
             month: "long",
             day: "numeric",
           },
-        )} - ${prayedCount}/${PRAYER_NAMES.length} prayers">
+        )} - ${prayedCount}/${PRAYER_NAMES.length} ${t("progressPrayersWord")}">
           <span class="progress-cal-date">${day}</span>
           <span class="progress-cal-meta">${prayedCount}/${PRAYER_NAMES.length}</span>
         </div>
@@ -2414,13 +2489,13 @@ function renderProgressPage(view = "monthly") {
           class="progress-cal-nav-btn"
           id="progress-cal-prev-month"
           type="button"
-          aria-label="Previous month"
+          aria-label="${t("progressPreviousMonth")}"
           ${yearlyCalendarMonth === 0 ? "disabled" : ""}
         >
           &#x2039;
         </button>
         <div class="progress-calendar-current-month">
-          ${monthStart.toLocaleDateString("en-US", {
+          ${monthStart.toLocaleDateString(locale, {
             month: "long",
             year: "numeric",
           })}
@@ -2429,7 +2504,7 @@ function renderProgressPage(view = "monthly") {
           class="progress-cal-nav-btn"
           id="progress-cal-next-month"
           type="button"
-          aria-label="Next month"
+          aria-label="${t("progressNextMonth")}"
           ${yearlyCalendarMonth === 11 ? "disabled" : ""}
         >
           &#x203A;
@@ -2472,10 +2547,10 @@ function renderProgressPage(view = "monthly") {
             const d = new Date();
             d.setHours(0, 0, 0, 0);
             d.setDate(d.getDate() - (daysBack - 1 - idx));
-            const shortDay = d.toLocaleDateString("en-US", {
+            const shortDay = d.toLocaleDateString(locale, {
               weekday: "short",
             });
-            const fullDate = d.toLocaleDateString("en-US", {
+            const fullDate = d.toLocaleDateString(locale, {
               weekday: "long",
               month: "short",
               day: "numeric",
@@ -2499,7 +2574,7 @@ function renderProgressPage(view = "monthly") {
 
     return `
       <div class="progress-prayer-row">
-        <div class="progress-prayer-name">${prayer}</div>
+        <div class="progress-prayer-name">${getLocalizedPrayerName(prayer)}</div>
         <div class="progress-squares">${squares.join("")}</div>
       </div>
     `;
@@ -2528,8 +2603,19 @@ function computeCompleteDays(history, daysBack) {
 }
 
 function computeCurrentStreak(history) {
-  let streak = 0;
+  let latestCompletedDaysAgo = null;
   for (let i = 0; i < 3650; i++) {
+    const key = getDateKeyDaysAgo(i);
+    if (new Set(history[key] || []).size === PRAYER_NAMES.length) {
+      latestCompletedDaysAgo = i;
+      break;
+    }
+  }
+
+  if (latestCompletedDaysAgo === null) return 0;
+
+  let streak = 0;
+  for (let i = latestCompletedDaysAgo; i < 3650; i++) {
     const key = getDateKeyDaysAgo(i);
     if (new Set(history[key] || []).size === PRAYER_NAMES.length) streak++;
     else break;

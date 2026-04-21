@@ -42,11 +42,22 @@ function getCurrentAndBestStreak(history) {
     best = Math.max(best, run);
   }
 
-  let current = 0;
+  let latestCompletedDaysAgo = null;
   for (let i = 0; i < 3650; i++) {
     const key = isoDateDaysAgo(i);
-    if (isDayComplete(history[key])) current += 1;
-    else break;
+    if (isDayComplete(history[key])) {
+      latestCompletedDaysAgo = i;
+      break;
+    }
+  }
+
+  let current = 0;
+  if (latestCompletedDaysAgo !== null) {
+    for (let i = latestCompletedDaysAgo; i < 3650; i++) {
+      const key = isoDateDaysAgo(i);
+      if (isDayComplete(history[key])) current += 1;
+      else break;
+    }
   }
 
   return { current, best };
